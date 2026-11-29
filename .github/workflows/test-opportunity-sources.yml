@@ -16,3 +16,11 @@ jobs:
         with:
           python-version: '3.12'
       - run: python3 -m unittest discover -s tests
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/test_form_adapter.cjs
+      - name: Test intake delivery SQL in temporary PostgreSQL
+        run: |
+          npm install --prefix "$RUNNER_TEMP/intake-db" --no-save --no-audit --no-fund @electric-sql/pglite@0.6.1
+          PGLITE_MODULE="$RUNNER_TEMP/intake-db/node_modules/@electric-sql/pglite" node tests/test_intake_delivery.cjs

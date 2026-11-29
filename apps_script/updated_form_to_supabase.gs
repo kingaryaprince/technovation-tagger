@@ -159,7 +159,15 @@ function sendResponse_(response) {
       payload: JSON.stringify(payload), muteHttpExceptions: true, followRedirects: false
     });
     const status = result.getResponseCode();
-    if (status < 300) {console.log('Saved intake; tagging pending.'); return;}
+    if (status >= 200 && status < 300) {
+      const id = JSON.parse(result.getContentText());
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+        throw new Error('Saved intake, but Supabase returned an invalid profile ID.');
+      }
+      queueIntakeDigest_(id);
+      console.log('Saved intake and queued first-digest processing.');
+      return;
+    }
     if (![429,500,502,503,504].includes(status) || attempt === 2) {
       throw new Error('Supabase intake failed: HTTP ' + status + '. Check key, mapping and SQL migration.');
     }
@@ -174,4 +182,74 @@ function retryOneResponse() {
   const responseId = (p.getProperty('RETRY_RESPONSE_ID') || '').trim();
   if (!responseId) throw new Error('Set RETRY_RESPONSE_ID for the specific response to retry.');
   sendResponse_(FormApp.openById(settings_().formId).getResponse(responseId));
+}
+
+// Store only the database UUID and dispatch time in this durable retry queue.
+// Answers and email addresses never go to GitHub's workflow inputs.
+function queueIntakeDigest_(id) {
+  const p = PropertiesService.getScriptProperties(), key = 'INTAKE_QUEUE_' + id;
+  if (!p.getProperty(key)) p.setProperty(key, JSON.stringify({last: 0, tries: 0}));
+  if (p.getProperty('INTAKE_DIGEST_ENABLED') === 'true') dispatchIntakeDigest_(id);
+}
+
+function dispatchIntakeDigest_(id) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return;
+  try {
+    const p = PropertiesService.getScriptProperties(), key = 'INTAKE_QUEUE_' + id;
+    const item = JSON.parse(p.getProperty(key) || 'null');
+    if (!item || Date.now() - item.last < 10 * 60 * 1000) return;
+    if (item.tries >= 12) throw new Error('An intake digest has exhausted dispatch retries; review the queue.');
+    const token = (p.getProperty('GITHUB_INTAKE_TOKEN') || '').trim();
+    if (!token) throw new Error('Set GITHUB_INTAKE_TOKEN in private Script Properties.');
+    const result = UrlFetchApp.fetch(
+      'https://api.github.com/repos/kingaryaprince/technovation-tagger/actions/workflows/intake-digest.yml/dispatches', {
+        method: 'post', contentType: 'application/json', followRedirects: false, muteHttpExceptions: true,
+        headers: {Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2026-03-10'},
+        payload: JSON.stringify({ref: 'main', inputs: {response_id: id, mode: 'send'}})
+      });
+    const status = result.getResponseCode();
+    // Persist attempt even if the API fails, to bound retries and avoid a tight loop.
+    p.setProperty(key, JSON.stringify({last: Date.now(), tries: item.tries + 1}));
+    if (status < 200 || status >= 300) throw new Error('GitHub intake dispatch failed: HTTP ' + status);
+    console.log('Queued GitHub intake processing.');
+  } finally {lock.releaseLock();}
+}
+
+// Retry only queued submissions. Never sweep the historical/sample alumni.
+function retryIntakeDigests() {
+  const p = PropertiesService.getScriptProperties();
+  if (p.getProperty('INTAKE_DIGEST_ENABLED') !== 'true') return;
+  const config = settings_();
+  const keys = Object.keys(p.getProperties()).filter(k => k.startsWith('INTAKE_QUEUE_'));
+  let needsReview = false;
+  for (const key of keys) {
+    const id = key.substring('INTAKE_QUEUE_'.length);
+    const result = UrlFetchApp.fetch(config.url + '/rest/v1/digest_deliveries?select=id&response_id=eq.' + id + '&limit=1', {
+      method: 'get', headers: headers_(config.key), muteHttpExceptions: true, followRedirects: false});
+    if (result.getResponseCode() !== 200) throw new Error('Digest delivery check failed.');
+    if (JSON.parse(result.getContentText()).length) {p.deleteProperty(key); continue;}
+    const attempt = UrlFetchApp.fetch(config.url + '/rest/v1/intake_digest_attempts?select=status&response_id=eq.' + id, {
+      method: 'get', headers: headers_(config.key), muteHttpExceptions: true, followRedirects: false});
+    if (attempt.getResponseCode() !== 200) throw new Error('Digest attempt check failed.');
+    const rows = JSON.parse(attempt.getContentText());
+    if (rows.length) {
+      if (rows[0].status === 'sent') {p.deleteProperty(key); continue;}
+      needsReview = true; continue; // one failed profile must not block other submissions
+    }
+    const queued = JSON.parse(p.getProperty(key));
+    if (queued.tries >= 12) {needsReview = true; continue;}
+    dispatchIntakeDigest_(id);
+    return; // one retry per pass avoids canceling other pending GitHub sends
+  }
+  if (needsReview) throw new Error('An intake digest needs manual review; check delivery attempts and queue.');
+}
+
+function setupIntakeDigestRetry() {
+  // This installs a retry timer only. It neither enables sending nor replays old forms.
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'retryIntakeDigests')
+    .forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('retryIntakeDigests').timeBased().everyMinutes(5).create();
+  console.log('Intake digest retry timer ready.');
 }
