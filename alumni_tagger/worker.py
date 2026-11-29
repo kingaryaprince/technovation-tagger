@@ -3,10 +3,11 @@ from .core import tag_profile, ValidationError
 from .clients import ServiceError
 
 
-def run_once(db, api, model, limit=5, emit=print):
+def run_once(db, api, model, limit=5, emit=print, response_id=None):
     counts = {'completed': 0, 'failed': 0, 'stale': 0}
     for _ in range(limit):
-        rows = db.rpc('claim_alumni_tagging', {})
+        rows = (db.rpc('claim_alumni_tagging_by_id', {'p_id': response_id})
+                if response_id else db.rpc('claim_alumni_tagging', {}))
         if not rows:
             break
         job = rows[0]

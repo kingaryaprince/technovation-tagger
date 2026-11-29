@@ -158,6 +158,8 @@ def type_label(opp):
 
 
 def subject_line(alum, opps):
+    if not opps:
+        return 'Your Technovation alumni profile is ready'
     n = len(opps)
     what = 'opportunity' if n == 1 else f'{n} opportunities'
     name = (alum.get('full_name') or '').strip()
@@ -172,6 +174,9 @@ SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-
 
 
 def intro_text(n):
+    if n == 0:
+        return ("Thanks for completing the alumni intake form. We don't have matching opportunities "
+                "for you right now. We'll check again for future digests as new listings are added.")
     if n == 1:
         return ("Here's an opportunity we think you'll like based on your interests and skills, "
                 "picked from this week's listings.")

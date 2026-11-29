@@ -571,3 +571,49 @@ credentials block tagging, not collection. Never paste secrets into source or lo
 Simplify JSON preserves the posted date in description; the README fallback now
 also preserves the source's Date Posted/Age cell verbatim without inventing a year.
 All new rows remain pending for staff to review before activation.
+
+## First digest after alumni intake
+
+The form's existing Apps Script connector can start **Process intake and first
+digest** (`intake-digest.yml`) after saving a response. Its only workflow input
+is the Supabase profile UUID; answers, names, and email addresses remain in
+Supabase. GitHub tags that profile, finds matches, checks unsubscribe and prior
+send records, and sends the first digest. If no opportunities match, the first
+email confirms that the profile is ready rather than leaving the user waiting.
+Later recurring digests still use the separate sender.
+
+Deployment order:
+1. Apply `sql/015_intake_delivery.sql` to the existing Supabase project.
+2. Merge this workflow to `main`. It uses the existing Supabase, OpenAI and Gmail
+   repository secrets and defaults to the low-cost `gpt-6-luna` model.
+3. Update the existing **Alumni Hub Update** Apps Script project with
+   `apps_script/updated_form_to_supabase.gs`. Keep its existing form-submit trigger
+   and Script Properties. Do not create another intake trigger.
+4. In that private script's properties, save `GITHUB_INTAKE_TOKEN`: a fine-grained
+   GitHub token restricted to `kingaryaprince/technovation-tagger` with **Actions:
+   read and write**. It must never be in source control, the form, or public logs.
+   Project editors can read Script Properties, so keep this standalone project private.
+5. Run `setupIntakeDigestRetry` once. Set `INTAKE_DIGEST_ENABLED=true` only when
+   ready to enable first-digest email for future form submissions.
+
+Manual verification: run the workflow for a test profile in `preview` mode
+(default), then `test` mode with one approved test inbox. Test sends do not record
+real deliveries. Finally use `send` for that test profile and replay it: the first
+run sends once; the replay reports `already_sent`. The existing bulk sender is
+not automatically enabled and historical profiles are never swept by this flow.
+
+GitHub dispatch normally starts more promptly than cron but has no latency SLA.
+The script keeps a durable queue of profile UUIDs until delivery is recorded;
+a five-minute Apps Script timer checks for missed/canceled GitHub runs and
+re-dispatches at most one queued profile per pass, with a ten-minute cooldown
+and twelve-attempt limit. This also recovers GitHub concurrency cancellations.
+Set `INTAKE_DIGEST_ENABLED=false` to pause dispatch without losing intake data.
+
+`intake_digest_attempts` reserves each profile's first email before SMTP sends.
+A crash or uncertain SMTP result leaves `sending` / `review_required`, stopping
+automatic replay. An operator must check Gmail's sent folder and delivery history
+before clearing a reservation. SMTP cannot guarantee exactly-once delivery across
+a network failure. Failed tagging likewise requires explicit review/requeue;
+no email is sent using incomplete tags. If the GitHub token expires or dispatch
+fails, intake stays saved and the trigger reports an error instead of claiming
+that an email was delivered.

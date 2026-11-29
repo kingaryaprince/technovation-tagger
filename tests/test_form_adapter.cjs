@@ -68,3 +68,37 @@ assert.throws(()=>c.auditForm(), /missing required questions: project/);
 c.FormApp = {openById:()=>mockForm(realTitles.filter(t => t !== 'Birthdate'))};
 c.auditForm();
 console.log('Updated-form audit checks passed: 28/28 real titles, punctuation-tolerant, optional vs required.');
+
+// --- Intake -> GitHub dispatch and persistent recovery ---
+const properties = {SUPABASE_URL:'https://abc.supabase.co', SUPABASE_KEY:'sb_secret_x',
+  FORM_ID:'form-1', INTAKE_DIGEST_ENABLED:'true', GITHUB_INTAKE_TOKEN:'fake-token'};
+const store = {getProperty:k=>properties[k],setProperty:(k,v)=>properties[k]=v,
+  deleteProperty:k=>delete properties[k],getProperties:()=>({...properties})};
+c.PropertiesService = {getScriptProperties:()=>store};
+c.LockService = {getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>{}})};
+let requests=[], dispatchStatus=204;
+const uuid='11111111-1111-4111-8111-111111111111';
+c.UrlFetchApp={fetch:(url, options)=>{
+  requests.push({url,options});
+  return {getResponseCode:()=>url.includes('api.github.com')?dispatchStatus:200,
+    getContentText:()=>JSON.stringify(uuid)};
+}};
+c.sendResponse_(response);
+assert.equal(requests.length,2);
+assert.ok(requests[0].url.endsWith('/rpc/ingest_alumni_intake'));
+assert.deepEqual(JSON.parse(requests[1].options.payload),{ref:'main',inputs:{response_id:uuid,mode:'send'}});
+assert.ok(!requests[1].options.payload.includes('test1@example.com'));
+assert.ok(properties['INTAKE_QUEUE_'+uuid]); // dispatch acceptance is not delivery
+requests=[];
+c.dispatchIntakeDigest_(uuid);
+assert.equal(requests.length,0); // recent dispatch waits instead of hammering GitHub
+properties['INTAKE_QUEUE_'+uuid]=JSON.stringify({last:0,tries:0});
+dispatchStatus=401;
+assert.throws(()=>c.dispatchIntakeDigest_(uuid),/HTTP 401/);
+assert.equal(JSON.parse(properties['INTAKE_QUEUE_'+uuid]).tries,1);
+assert.ok(properties['INTAKE_QUEUE_'+uuid]); // intake remains saved despite dispatch failure
+properties.INTAKE_DIGEST_ENABLED='false';
+requests=[];
+c.retryIntakeDigests();
+assert.equal(requests.length,0);
+console.log('Intake dispatch checks passed: save before dispatch, UUID only, retry persistence and pause.');

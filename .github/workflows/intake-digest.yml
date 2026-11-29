@@ -1,0 +1,46 @@
+name: Process intake and first digest
+on:
+  workflow_dispatch:
+    inputs:
+      response_id:
+        description: 'Supabase intake profile UUID (not name or email)'
+        required: true
+        type: string
+      mode:
+        description: 'preview, test, or send the first digest'
+        type: choice
+        options: [preview, test, send]
+        default: preview
+      test_to:
+        description: 'Single test inbox, only in test mode'
+        type: string
+        default: ''
+permissions:
+  contents: read
+# Serialize with the existing sender as well as other first-digest runs.
+# GitHub keeps only one pending run in a concurrency group. The Apps Script
+# reconciliation queue re-dispatches profiles with no finished delivery.
+concurrency:
+  group: send-digests
+  cancel-in-progress: false
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Tag this profile and process its first digest
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ vars.ALUMNI_TAGGING_MODEL || 'gpt-6-luna' }}
+          DIGEST_FROM_EMAIL: ${{ secrets.DIGEST_FROM_EMAIL }}
+          DIGEST_EMAIL_PASSWORD: ${{ secrets.DIGEST_EMAIL_PASSWORD }}
+          RESPONSE_ID: ${{ inputs.response_id }}
+          MODE: ${{ inputs.mode }}
+          TEST_TO: ${{ inputs.test_to }}
+        run: python3 -m alumni_tagger.intake_digest --response-id "$RESPONSE_ID" --mode "$MODE" --test-to "$TEST_TO"
