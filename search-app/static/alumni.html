@@ -471,7 +471,10 @@ var Notes = (function () {
         if (!text) { errors[id] = 'Write something first.'; draw(); return; }
         busy[id] = true; errors[id] = ''; drafts[id] = ta.value; draw();
         call('/api/notes', 'POST', { response_id: id, author: author, body: text }).then(function (d) {
-          who = author; saveWho(); drafts[id] = ''; state.byId[id] = [d.note].concat(state.byId[id] || []);
+          who = d.note.author; saveWho(); drafts[id] = ''; state.byId[id] = [d.note].concat(state.byId[id] || []);
+          if (!state.names.some(function (x) { return x.toLowerCase() === who.toLowerCase(); })) { // a new name: offer it to everyone from now on
+            state.names.push(who); state.names.sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
+          }
         }).catch(function (e) { errors[id] = e.message; }).then(function () { busy[id] = false; draw(); });
       });
       f.appendChild(h('div', { class: 'nt-row' }, select, other));
