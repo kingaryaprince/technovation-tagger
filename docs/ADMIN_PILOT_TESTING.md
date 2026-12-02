@@ -23,7 +23,7 @@ Once you're done, please fill out the feedback form: **[Speaker Bureau pilot fee
 
 You only need a web browser.
 
-1. Open **https://technovation-speaker-search.onrender.com/**
+1. Open **https://technovation-alumni-speaker-bureau.onrender.com/**
    - The first visit can take **up to a minute** to load while the server wakes up. That's normal.
    - If the page says **"Not Found"**, the site is still waking up. Wait a few seconds and refresh the page.
 2. Enter the **staff password**: technovation_search
