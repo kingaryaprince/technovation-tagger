@@ -403,13 +403,24 @@ main { max-width: 1392px; margin: 0 auto; display: flex; flex-direction: column;
     }
     return out;
   }
+  // US states: a keyword "texas" also finds "Austin, TX", and "tx" also finds "Austin, Texas".
+  var STATE_ABBR = { alabama:'al', alaska:'ak', arizona:'az', arkansas:'ar', california:'ca', colorado:'co', connecticut:'ct', delaware:'de', 'district of columbia':'dc', florida:'fl', georgia:'ga', hawaii:'hi', idaho:'id', illinois:'il', indiana:'in', iowa:'ia', kansas:'ks', kentucky:'ky', louisiana:'la', maine:'me', maryland:'md', massachusetts:'ma', michigan:'mi', minnesota:'mn', mississippi:'ms', missouri:'mo', montana:'mt', nebraska:'ne', nevada:'nv', 'new hampshire':'nh', 'new jersey':'nj', 'new mexico':'nm', 'new york':'ny', 'north carolina':'nc', 'north dakota':'nd', ohio:'oh', oklahoma:'ok', oregon:'or', pennsylvania:'pa', 'rhode island':'ri', 'south carolina':'sc', 'south dakota':'sd', tennessee:'tn', texas:'tx', utah:'ut', vermont:'vt', virginia:'va', washington:'wa', 'west virginia':'wv', wisconsin:'wi', wyoming:'wy' };
+  var STATE_NAME = {}; Object.keys(STATE_ABBR).forEach(function (n) { STATE_NAME[STATE_ABBR[n]] = n; });
+  function inPlace(place, kw) {
+    var t = place.toLowerCase();
+    function word(w) { return new RegExp('(^|[^a-z])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z]|$)').test(t); }
+    if (kw.length <= 2 ? word(kw) : t.indexOf(kw) !== -1) return true;
+    if (STATE_ABBR[kw] && word(STATE_ABBR[kw])) return true;           // "texas" -> TX
+    if (STATE_NAME[kw] && t.indexOf(STATE_NAME[kw]) !== -1) return true; // "tx" -> Texas
+    return false;
+  }
   function matchOf(a, kws) {
     var fields = [['name', a.name], ['role', a.role], ['place', a.place], ['project', a.project], ['answers', a.bio]];
     var hits = [], tagHits = {};
     kws.forEach(function (kw) {
       var found = a.tagsAll.filter(function (t) { return t.toLowerCase().indexOf(kw) !== -1; });
       if (found.length) { found.forEach(function (t) { tagHits[t.toLowerCase()] = true; }); hits.push({ kw: kw, where: 'keywords' }); return; }
-      for (var i = 0; i < fields.length; i++) if (fields[i][1].toLowerCase().indexOf(kw) !== -1) { hits.push({ kw: kw, where: fields[i][0] }); return; }
+      for (var i = 0; i < fields.length; i++) if (fields[i][0] === 'place' ? inPlace(fields[i][1], kw) : fields[i][1].toLowerCase().indexOf(kw) !== -1) { hits.push({ kw: kw, where: fields[i][0] }); return; }
     });
     return { hits: hits, tagHits: tagHits };
   }
