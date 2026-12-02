@@ -448,7 +448,7 @@ var Notes = (function () {
       var f = h('div', { class: 'nt-form' }), names = state.names, select = null;
       var other = h('input', { type: 'text', 'aria-label': 'Your name', placeholder: 'Your name', maxlength: '60', autocomplete: 'off' });
       if (names.length) {
-        select = h('select', { 'aria-label': 'Who is writing this note' }, h('option', { value: '', text: 'Who are you?' }));
+        select = h('select', { 'aria-label': 'Who is writing this note' }, h('option', { value: '', text: 'Select your name' }));
         names.forEach(function (nm) { select.appendChild(h('option', { value: nm, text: nm })); });
         select.appendChild(h('option', { value: '__other', text: 'Someone else…' }));
         select.value = names.indexOf(who) !== -1 ? who : (who ? '__other' : '');
