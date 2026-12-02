@@ -17,6 +17,7 @@ variables (on Render these are typed into the dashboard, never saved in GitHub):
 import hashlib
 import hmac
 import json
+import math
 import os
 import secrets
 import sys
@@ -169,8 +170,15 @@ _geo_cache = {}
 _geo_last = [0.0]
 
 
+def _miles(lat1, lng1, lat2, lng2):
+    r = math.pi / 180
+    a = math.sin((lat2 - lat1) * r / 2) ** 2 + math.cos(lat1 * r) * math.cos(lat2 * r) * math.sin((lng2 - lng1) * r / 2) ** 2
+    return 3958.8 * 2 * math.asin(min(1, math.sqrt(a)))
+
+
 def geocode(place):
-    """(lat, lng) for "City, State, Country", or None if OpenStreetMap does not know it."""
+    """(lat, lng, reach) for "City, State, Country", or None if OpenStreetMap does not know it.
+    reach = miles from the centre to the farthest corner of the place's box, so a whole state can be searched."""
     key = ' '.join(place.lower().split())
     with _geo_lock:
         if key in _geo_cache:
@@ -183,7 +191,16 @@ def geocode(place):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': GEOCODER_USER_AGENT}), timeout=15) as r:
                 data = json.loads(r.read().decode('utf-8'))
-            point = (float(data[0]['lat']), float(data[0]['lon'])) if data else None
+            point = None
+            if data:
+                lat, lng = float(data[0]['lat']), float(data[0]['lon'])
+                reach = 0
+                try:
+                    south, north, west, east = [float(x) for x in data[0]['boundingbox']]
+                    reach = max(_miles(lat, lng, north, east), _miles(lat, lng, south, west))
+                except (KeyError, ValueError, TypeError):
+                    pass
+                point = (lat, lng, reach)
         except (OSError, ValueError, KeyError, IndexError, TypeError):
             raise ApiError(502, 'Could not reach the place lookup (OpenStreetMap)') from None
         if len(_geo_cache) < 2000:
@@ -216,6 +233,8 @@ def run_search(body):
     if place:
         point = geocode(place)
         if point:
+            if point[2] > 60:  # a state or country, not a city: cover the whole area, so "Texas" finds people in Austin
+                radius = max(radius, min(5000, round(point[2])))
             params.update({'p_lat': point[0], 'p_lng': point[1], 'p_radius_miles': radius,
                            'p_place_label': place, 'p_include_virtual': include_virtual})
         else:
