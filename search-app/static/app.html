@@ -647,10 +647,13 @@ table.cmp tr.diff td { background: transparent; }
       host.appendChild(card);
     });
   }
-    function centerProfile() {
+  // When the window is narrow, the profile panel drops below the results instead of sitting beside them.
+  function profileIsBelow() { var h = document.getElementById('profile'); return !!h && h.getBoundingClientRect().left < window.innerWidth * 0.4; }
+  function centerProfile() {
     var h = document.getElementById('profile'); if (!h) return;
     var top = Math.max(28, Math.round((window.innerHeight - h.offsetHeight) / 2));
     h.style.top = top + 'px';
+    var back = document.getElementById('back-to-results'); if (back) back.hidden = !profileIsBelow();
   }
   window.addEventListener('resize', centerProfile);
   function renderProfile(result) {
@@ -664,6 +667,8 @@ table.cmp tr.diff td { background: transparent; }
     var skills = el('div', { class: 'chips' }); p.skill.forEach(function (t) { skills.appendChild(tagChip(t, has(applied.skill, t) ? 'hit' : '')); });
     var emailLine = el('p', { class: 'email', text: p.email });
     var copyBtn = el('button', { type: 'button', class: 'ghost', text: 'Copy email', on: { click: function () { copyText(p.email, copyBtn, 'Copy email'); } } });
+    host.appendChild(el('button', { type: 'button', class: 'ghost', id: 'back-to-results', text: '← Back to results', hidden: '', style: 'align-self:flex-start;margin:16px 16px 0',
+      on: { click: function () { var r = document.querySelector('section.results'); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'start' }); } } }));
     host.appendChild(el('div', { class: 'profile-head' },
       el('div', { class: 'row' }, el('div', { class: 'avatar', 'aria-hidden': 'true', text: initials(p.name) }), el('div', { style: 'min-width:0;display:flex;flex-direction:column;gap:4px' }, el('h2', { text: p.name }), el('p', { text: p.role }))),
       el('div', { class: 'meta' }, el('span', { text: p.place || 'Location not given' }), p.cohort ? el('span', { text: p.cohort }) : null)));
@@ -720,7 +725,13 @@ table.cmp tr.diff td { background: transparent; }
     var i = shortlist.indexOf(id); if (i === -1) shortlist.push(id); else shortlist.splice(i, 1);
     saveShortlist(); refresh();
   }
-  function select(id) { selected = id; refresh(); }
+  function select(id) {
+    selected = id; refresh();
+    if (profileIsBelow()) { // the panel is under the results: bring it into view so View profile visibly does something
+      var h = document.getElementById('profile'), calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      h.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    }
+  }
   function renderResults() {
     var result = search(applied); lastResult = result;
     if (!selected && result.rows.length) selected = result.rows[0].p.id; // nothing open yet: show the top speaker
