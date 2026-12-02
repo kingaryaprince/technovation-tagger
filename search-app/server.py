@@ -167,8 +167,21 @@ def _clean(value, limit):
     return re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]', '', value).strip()[:limit + 1]
 
 
+def _name_map(notes):
+    """casefolded name -> the name as first written. Names come from STAFF_NAMES, then from people who have written notes
+    (oldest first), so "kayden " and "Kayden" count as one person and the first spelling is kept."""
+    seen = {}
+    for name in STAFF_NAMES + [str(n.get('author') or '') for n in reversed(notes)]:
+        clean = ' '.join(name.split())
+        if clean:
+            seen.setdefault(clean.casefold(), clean)
+    return seen
+
+
 def list_notes():
-    return {'notes': rpc('list_notes', {}) or [], 'names': STAFF_NAMES}
+    notes = rpc('list_notes', {}) or []
+    names = sorted(_name_map(notes).values(), key=str.casefold)[:100]
+    return {'notes': notes, 'names': names}
 
 
 def add_note(body):
@@ -180,6 +193,8 @@ def add_note(body):
         raise ApiError(400, 'Choose or type your name (60 characters at most)')
     if not 1 <= len(text) <= 2000:
         raise ApiError(400, 'Write a note of 2000 characters or fewer')
+    author = ' '.join(author.split())  # tidy spaces, and reuse the spelling already in the list: "kayden" -> "Kayden"
+    author = _name_map(rpc('list_notes', {}) or []).get(author.casefold(), author)
     rows = rpc('add_note', {'p_response_id': rid, 'p_author': author, 'p_body': text}) or []
     if not rows:
         raise ApiError(502, 'The note was not saved')
