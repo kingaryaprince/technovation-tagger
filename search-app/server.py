@@ -11,6 +11,7 @@ variables (on Render these are typed into the dashboard, never saved in GitHub):
   STAFF_PASSWORD         the shared staff password (use a long one: 4 random words is good)
   SUPABASE_URL           e.g. https://abcdefgh.supabase.co
   SUPABASE_SERVICE_KEY   the service_role key (a secret: never put it in the repo)
+  STAFF_NAMES            optional: names offered in the notes box, separated by commas (Kayden, Arya)
   GEOCODER_USER_AGENT    optional: "YourApp/1.0 (you@example.org)" if place lookups are refused
   PORT                   set automatically by Render
 """
@@ -19,6 +20,7 @@ import hmac
 import json
 import math
 import os
+import re
 import secrets
 import sys
 import threading
@@ -134,7 +136,7 @@ def rpc(name, params):
     except urllib.error.HTTPError as e:
         print('Supabase error', e.code, name, e.read()[:300].decode('utf-8', 'replace'), file=sys.stderr)
         hint = {401: ' - the key was refused, check SUPABASE_SERVICE_KEY', 403: ' - the key was refused, check SUPABASE_SERVICE_KEY',
-                404: ' - the search function was not found, check SUPABASE_URL, and that 005_speaker_search.sql (and alumni_directory.sql for All Alumni) was run'}.get(e.code, '')
+                404: ' - the search function was not found, check SUPABASE_URL, and that the .sql files (speaker search, alumni_directory, alumni_notes) were run'}.get(e.code, '')
         raise ApiError(502, 'The database returned error %d%s' % (e.code, hint)) from None
     except OSError as e:  # network problems: wrong address, no connection, certificate trouble
         print('Could not reach Supabase for', name, '-', type(e).__name__, getattr(e, 'reason', ''), file=sys.stderr)
@@ -152,6 +154,44 @@ def filter_options():
         _options_cache['rows'] = rpc('speaker_filter_options', {}) or []
         _options_cache['at'] = time.time()
     return _options_cache['rows']
+
+
+# ---- staff notes ----
+UUID_RE = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', re.I)
+STAFF_NAMES = [n.strip() for n in os.environ.get('STAFF_NAMES', '').strip().strip('"\'').split(',') if n.strip()][:50]
+
+
+def _clean(value, limit):
+    if not isinstance(value, str):
+        return ''
+    return re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]', '', value).strip()[:limit + 1]
+
+
+def list_notes():
+    return {'notes': rpc('list_notes', {}) or [], 'names': STAFF_NAMES}
+
+
+def add_note(body):
+    rid = body.get('response_id')
+    author, text = _clean(body.get('author'), 60), _clean(body.get('body'), 2000)
+    if not isinstance(rid, str) or not UUID_RE.match(rid):
+        raise ApiError(400, 'Unknown alum')
+    if not 1 <= len(author) <= 60:
+        raise ApiError(400, 'Choose or type your name (60 characters at most)')
+    if not 1 <= len(text) <= 2000:
+        raise ApiError(400, 'Write a note of 2000 characters or fewer')
+    rows = rpc('add_note', {'p_response_id': rid, 'p_author': author, 'p_body': text}) or []
+    if not rows:
+        raise ApiError(502, 'The note was not saved')
+    return {'note': rows[0]}
+
+
+def delete_note(body):
+    nid = body.get('id')
+    if not isinstance(nid, str) or not UUID_RE.match(nid):
+        raise ApiError(400, 'Unknown note')
+    rpc('delete_note', {'p_id': nid})
+    return {'ok': True}
 
 
 _alumni_cache = {'at': 0, 'rows': None}
@@ -345,6 +385,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(204, b'', 'image/x-icon')
         if path == '/api/options':
             return self.api(lambda: {'options': filter_options()})
+        if path == '/api/notes':
+            return self.api(list_notes)
         if path == '/api/alumni':
             return self.api(lambda: {'alumni': alumni_directory()})
         if path == '/alumni':
@@ -365,7 +407,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/logout':
                 self.read_body()
                 return self.json(200, {'ok': True}, [self.cookie_header('', 0)])
-            if path == '/api/search':
+            if path in ('/api/search', '/api/notes', '/api/notes/delete'):
                 if (self.headers.get('Content-Type') or '').split(';')[0].strip() != 'application/json':
                     raise ApiError(415, 'Send JSON')
                 raw = self.read_body()
@@ -375,7 +417,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise ApiError(400, 'Could not read that request') from None
                 if not isinstance(body, dict):
                     raise ApiError(400, 'Could not read that request')
-                return self.api(lambda: run_search(body))
+                handler = {'/api/search': run_search, '/api/notes': add_note, '/api/notes/delete': delete_note}[path]
+                return self.api(lambda: handler(body))
             self.send(404, 'Not found', 'text/plain')
         except ApiError as e:
             self.json(e.status, {'error': e.message})
