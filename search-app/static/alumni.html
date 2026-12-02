@@ -286,6 +286,33 @@ main { max-width: 1392px; margin: 0 auto; display: flex; flex-direction: column;
 .empty.err { border-color: #b3261e; }
 @media (max-width: 700px) { .r-end { margin-left: 0; } }
 </style>
+<style nonce="__NONCE__">
+/* ---- Staff notes (shared by both pages) ---- */
+.notes { border-top: 1px solid var(--line); padding-top: 12px; }
+.nt-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--ink); font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; text-align: left; cursor: pointer; }
+.nt-head svg { transition: transform 0.15s; flex: none; }
+.nt-head[aria-expanded="true"] svg { transform: rotate(180deg); }
+.nt-body { display: flex; flex-direction: column; gap: 14px; margin-top: 6px; }
+.nt-hint { font-size: 13px; line-height: 1.45; color: var(--ink-soft); margin: 0; }
+.nt-err { font-size: 13.5px; font-weight: 600; color: #b3261e; margin: 0; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .nt-err { color: #ff9b97; } }
+.nt-form { display: flex; flex-direction: column; gap: 8px; }
+.nt-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.nt-form select, .nt-form input, .nt-form textarea { font: inherit; font-size: 14.5px; color: var(--ink); background: var(--bg); border: 1px solid var(--line-strong); border-radius: 10px; padding: 8px 10px; min-height: 40px; max-width: 100%; }
+.nt-form textarea { width: 100%; min-height: 76px; resize: vertical; line-height: 1.45; }
+.nt-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line-strong); background: transparent; color: var(--ink); font-size: 14px; font-weight: 600; cursor: pointer; }
+.nt-btn.primary { border: 0; background: var(--accent); color: var(--accent-ink); }
+.nt-btn.danger { color: #b3261e; }
+.nt-btn:disabled { opacity: 0.6; cursor: default; }
+.nt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.nt-item { display: flex; gap: 10px; align-items: flex-start; }
+.nt-badge { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 800; letter-spacing: 0.02em; }
+.nt-main { min-width: 0; flex: 1; }
+.nt-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: var(--ink-soft); }
+.nt-meta b { color: var(--ink); font-weight: 700; }
+.nt-text { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14.5px; line-height: 1.5; }
+.nt-del { margin-left: auto; border: 0; background: transparent; color: var(--ink-soft); font-size: 13px; font-weight: 600; text-decoration: underline; cursor: pointer; padding: 6px 4px; min-height: 32px; }
+</style>
 </head>
 <body>
 
@@ -323,6 +350,142 @@ main { max-width: 1392px; margin: 0 auto; display: flex; flex-direction: column;
   </section>
 </main>
 
+<script nonce="__NONCE__">
+// Staff notes: shared by everyone who signs in, saved in the database, shown newest first.
+// Names are chosen from a list (or typed) and are not verified. Only the chosen name is remembered in this browser.
+var Notes = (function () {
+  'use strict';
+  var state = { loaded: false, error: '', byId: {}, names: [] };
+  var open = {}, drafts = {}, confirming = {}, busy = {}, errors = {};
+  var who = ''; try { who = localStorage.getItem('sb_staff_name') || ''; } catch (e) { who = ''; }
+  function saveWho() { try { localStorage.setItem('sb_staff_name', who); } catch (e) { /* storage blocked: the name just is not remembered */ } }
+
+  function h(tag, props) {
+    var n = document.createElement(tag); props = props || {};
+    Object.keys(props).forEach(function (k) {
+      if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else n.setAttribute(k, props[k]);
+    });
+    for (var i = 2; i < arguments.length; i++) { var c = arguments[i]; if (c) n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); }
+    return n;
+  }
+  function chevron() {
+    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('width', '16'); s.setAttribute('height', '16'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none');
+    s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '2.2'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.setAttribute('aria-hidden', 'true');
+    var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', 'm6 9 6 6 6-6'); s.appendChild(p); return s;
+  }
+  function call(path, method, body) {
+    var opts = { method: method, credentials: 'same-origin' };
+    if (body) { opts.headers = { 'Content-Type': 'application/json' }; opts.body = JSON.stringify(body); }
+    return fetch(path, opts).then(function (res) {
+      if (res.status === 401) { location.reload(); throw new Error('Please sign in again'); }
+      return res.json().then(function (d) { if (!res.ok) throw new Error(d.error || 'Something went wrong'); return d; }, function () { throw new Error('Something went wrong'); });
+    });
+  }
+  // Same name -> same colour. The lightness is low enough for white text.
+  function colour(name) { var n = 0; for (var i = 0; i < name.length; i++) n = (n * 31 + name.charCodeAt(i)) % 360; return 'hsl(' + n + ', 52%, 36%)'; }
+  function initials(name) {
+    var parts = name.trim().split(/\s+/).filter(Boolean); if (!parts.length) return '?';
+    return (parts[0].charAt(0) + (parts.length > 1 ? parts[parts.length - 1].charAt(0) : '')).toUpperCase();
+  }
+  function when(iso) {
+    var d = new Date(iso); if (isNaN(d)) return { short: '', full: '' };
+    return { short: d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }), full: d.toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' }) };
+  }
+
+  function load(done) {
+    call('/api/notes', 'GET').then(function (d) {
+      state.byId = {}; state.names = d.names || [];
+      (d.notes || []).forEach(function (n) { (state.byId[n.response_id] = state.byId[n.response_id] || []).push(n); });
+      state.loaded = true; state.error = '';
+    }).catch(function (e) { state.error = 'Could not load notes. ' + (e.message || ''); })
+      .then(function () { if (done) done(); });
+  }
+
+  function section(id) {
+    var box = h('div', { class: 'notes' });
+    function draw() {
+      box.textContent = '';
+      var list = state.byId[id] || [], isOpen = !!open[id];
+      var label = state.loaded ? 'Notes (' + list.length + ')' : 'Notes';
+      var head = h('button', { type: 'button', class: 'nt-head', 'aria-expanded': String(isOpen) }, chevron(), label);
+      head.addEventListener('click', function () { open[id] = !isOpen; draw(); });
+      box.appendChild(head);
+      if (!isOpen) return;
+      var body = h('div', { class: 'nt-body' }); box.appendChild(body);
+      if (state.error) { body.appendChild(h('p', { class: 'nt-err', role: 'alert', text: state.error })); return; }
+      if (!state.loaded) { body.appendChild(h('p', { class: 'nt-hint', text: 'Loading notes…' })); return; }
+      body.appendChild(h('p', { class: 'nt-hint', text: 'Shared with all staff, never shown to alumni. Names are not verified.' }));
+      body.appendChild(form());
+      if (list.length) {
+        var ul = h('ul', { class: 'nt-list' });
+        list.forEach(function (n) {
+          var t = when(n.created_at), del;
+          if (confirming[n.id]) {
+            del = h('span', { class: 'nt-meta', style: 'margin-left:auto' }, 'Delete this note? ',
+              btn('Yes, delete', 'nt-btn danger', function () { remove(n); }), btn('Cancel', 'nt-btn', function () { confirming[n.id] = false; draw(); }));
+          } else {
+            del = btn('Delete', 'nt-del', function () { confirming[n.id] = true; draw(); }); del.setAttribute('aria-label', 'Delete note by ' + n.author);
+          }
+          ul.appendChild(h('li', { class: 'nt-item' },
+            h('span', { class: 'nt-badge', style: 'background:' + colour(n.author), 'aria-hidden': 'true', text: initials(n.author) }),
+            h('div', { class: 'nt-main' },
+              h('div', { class: 'nt-meta' }, h('b', { text: n.author }), h('span', { title: t.full, text: t.short }), del),
+              h('p', { class: 'nt-text', text: n.body }))));
+        });
+        body.appendChild(ul);
+      } else {
+        body.appendChild(h('p', { class: 'nt-hint', text: 'No notes yet.' }));
+      }
+    }
+    function btn(text, cls, fn) { var b = h('button', { type: 'button', class: cls, text: text }); b.addEventListener('click', fn); return b; }
+    function remove(n) {
+      call('/api/notes/delete', 'POST', { id: n.id }).then(function () {
+        state.byId[id] = (state.byId[id] || []).filter(function (x) { return x.id !== n.id; }); confirming[n.id] = false; errors[id] = '';
+      }).catch(function (e) { errors[id] = e.message; confirming[n.id] = false; }).then(draw);
+    }
+    function form() {
+      var f = h('div', { class: 'nt-form' }), names = state.names, select = null;
+      var other = h('input', { type: 'text', 'aria-label': 'Your name', placeholder: 'Your name', maxlength: '60', autocomplete: 'off' });
+      if (names.length) {
+        select = h('select', { 'aria-label': 'Who is writing this note' }, h('option', { value: '', text: 'Who are you?' }));
+        names.forEach(function (nm) { select.appendChild(h('option', { value: nm, text: nm })); });
+        select.appendChild(h('option', { value: '__other', text: 'Someone else…' }));
+        select.value = names.indexOf(who) !== -1 ? who : (who ? '__other' : '');
+        other.value = names.indexOf(who) === -1 ? who : '';
+        other.hidden = select.value !== '__other';
+        select.addEventListener('change', function () {
+          other.hidden = select.value !== '__other';
+          if (select.value && select.value !== '__other') { who = select.value; saveWho(); }
+          if (!other.hidden) other.focus();
+        });
+      } else { other.value = who; }
+      var ta = h('textarea', { 'aria-label': 'Note', placeholder: 'Add a note for other staff (2000 characters at most)', maxlength: '2000', rows: '3' });
+      ta.value = drafts[id] || '';
+      ta.addEventListener('input', function () { drafts[id] = ta.value; });
+      var add = h('button', { type: 'button', class: 'nt-btn primary', text: busy[id] ? 'Saving…' : 'Add note' });
+      if (busy[id]) add.disabled = true;
+      add.addEventListener('click', function () {
+        var author = (select && select.value && select.value !== '__other') ? select.value : other.value.trim(), text = ta.value.trim();
+        if (!author) { errors[id] = 'Choose or type your name first.'; draw(); return; }
+        if (!text) { errors[id] = 'Write something first.'; draw(); return; }
+        busy[id] = true; errors[id] = ''; drafts[id] = ta.value; draw();
+        call('/api/notes', 'POST', { response_id: id, author: author, body: text }).then(function (d) {
+          who = author; saveWho(); drafts[id] = ''; state.byId[id] = [d.note].concat(state.byId[id] || []);
+        }).catch(function (e) { errors[id] = e.message; }).then(function () { busy[id] = false; draw(); });
+      });
+      f.appendChild(h('div', { class: 'nt-row' }, select, other));
+      f.appendChild(ta);
+      if (errors[id]) f.appendChild(h('p', { class: 'nt-err', role: 'alert', text: errors[id] }));
+      f.appendChild(add);
+      return f;
+    }
+    draw();
+    return box;
+  }
+  return { load: load, section: section };
+})();
+</script>
 <script nonce="__NONCE__">
 (function () {
   'use strict';
@@ -458,7 +621,7 @@ main { max-width: 1392px; margin: 0 auto; display: flex; flex-direction: column;
     var copy = el('button', { type: 'button', class: 'ghost', text: 'Copy email' });
     copy.addEventListener('click', function () { copyText(a.email, copy, 'Copy email'); });
     var add = el('button', { type: 'button', class: 'solid', 'aria-pressed': String(on), text: on ? 'Shortlisted' : 'Add to shortlist', on: { click: function () { toggleShortlist(a.id); } } });
-    return el('div', { class: 'detail', id: id }, el('div', { class: 'top-row' }, speak, tagcol), answers, el('div', { class: 'actions' }, add, copy));
+    return el('div', { class: 'detail', id: id }, el('div', { class: 'top-row' }, speak, tagcol), answers, Notes.section(a.id), el('div', { class: 'actions' }, add, copy));
   }
   function render() {
     var out = document.getElementById('out'); out.textContent = '';
@@ -533,6 +696,7 @@ main { max-width: 1392px; margin: 0 auto; display: flex; flex-direction: column;
   });
 
   renderShortlist(); render();
+  Notes.load(function () { render(); });
   fetch('/api/alumni', { credentials: 'same-origin' })
     .then(function (res) {
       if (res.status === 401) { location.reload(); throw new Error('signed out'); }
