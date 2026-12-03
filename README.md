@@ -426,6 +426,30 @@ python3 -m alumni_tagger.unv --online-only       # leave out onsite assignments
 Most assignments close about two weeks after they're posted, so each collection run adds what's
 open that week and expires what closed.
 
+### Import ORISE research internships and fellowships
+
+`alumni_tagger/orise.py` reads Zintellect (www.zintellect.com), the catalog ORISE uses for U.S.
+government agencies (DOE, DoD, EPA, CDC, FDA...), through the same form request its catalog page
+uses. No key or account is needed. It opens each new opportunity's page for the description,
+qualifications, stipend, citizenship, degree level and fields of study, and never saves the
+point of contact.
+
+- Postdoctoral, faculty and other senior appointments are left out by title, and ones open
+  only to people with a doctorate are left out after reading their page.
+- Internships, summer and student programs are type `internship`; fellowships for recent
+  graduates and other research appointments are type `job`.
+- In `data/matching_rules.json`, `orise` is a US-only source (the appointments are in the US
+  and most need U.S. citizenship) and a deadline source: ORISE posts programs months ahead,
+  so a listing stays in digests until its application deadline instead of 30 days after posting.
+
+```bash
+python3 -m alumni_tagger.orise --dry-run         # preview, no writes
+python3 -m alumni_tagger.orise --limit 20        # add 20 as pending
+```
+
+The catalog usually has about 500 open opportunities. A full first import reads one page per
+new opportunity, 1.5 seconds apart, so it takes about 10 minutes.
+
 ## Integrated source collection
 
 `python3 -m alumni_tagger.pathways --limit 3` previews Pathways HTML listings.
@@ -434,8 +458,8 @@ Add `--write` to insert eligible, non-expired candidates as pending with empty t
 keyword suggestions stay in the local preview; they do not block Claude processing.
 See [Pathways details](docs/PATHWAYS_SCRAPER.md).
 
-The **Collect opportunities every two weeks** workflow runs all five sources
-(Simplify, Pathways, USAJOBS, AmeriCorps, UN Volunteers) on alternate Mondays at 13:05 UTC, starting Nov 16, 2026.
+The **Collect opportunities every two weeks** workflow runs all six sources
+(Simplify, Pathways, USAJOBS, AmeriCorps, UN Volunteers, ORISE) on alternate Mondays at 13:05 UTC, starting Nov 16, 2026.
 A weekly cron plus an anchored 14-day check gives Nov 16, Nov 30, Dec 14, Dec 28,
 and Jan 11, rather than the uneven first/fifteenth-of-month interval.
 Manual workflow runs bypass the date gate; they default to preview mode. The old
@@ -443,7 +467,7 @@ source-specific workflows are manual-only to avoid duplicate schedules.
 Existing JOB_IMPORT_ENABLED and USAJOBS_IMPORT_ENABLED pause variables still apply;
 PATHWAYS_IMPORT_ENABLED=false pauses Pathways scheduled collection, and
 AMERICORPS_IMPORT_ENABLED=false pauses AmeriCorps, and UNV_IMPORT_ENABLED=false pauses
-UN Volunteers.
+UN Volunteers, and ORISE_IMPORT_ENABLED=false pauses ORISE.
 
 Collection needs SUPABASE_URL and SUPABASE_KEY in repository Actions secrets;
 USAJOBS additionally needs USAJOBS_API_KEY and USAJOBS_EMAIL. Hourly tagging needs

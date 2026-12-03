@@ -79,6 +79,23 @@ const root = path.join(__dirname, '..');
     assert.deepEqual(got, want, home);
     checks++;
   }
+  // Deadline sources (ORISE) stay until their deadline; others need a posting in the last 30 days.
+  for (const src of ['orise', 'other']) {
+    await db.query(`insert into opportunities (title, type, source, status, tags, location,
+                                               deadline, date_posted, created_at)
+                    values ($1, 'internship', $1, 'pending', '{Yyy A,Yyy B}', 'Washington, DC',
+                            current_date + 30, current_date - 90, now())`, [src]);
+  }
+  for (const [home, want] of [['Austin, USA', ['orise']], ['Accra, Ghana', []]]) {
+    const alum = (await db.query(
+      `insert into alumni_intake_responses (tags, raw_answers)
+       values ('{"skills": ["Yyy A", "Yyy B"], "career_stage": ["Student"]}',
+               jsonb_build_object('current_location', $1::text)) returning id`, [home])).rows[0].id;
+    const got = (await db.query('select title from top_opportunities_for_alum($1, 10)', [alum]))
+      .rows.map(r => r.title).sort();
+    assert.deepEqual(got, want, 'deadline source, ' + home);
+    checks++;
+  }
   console.log(`matching SQL: ${checks} checks passed`);
   await db.close();
 })().catch(err => { console.error(err); process.exit(1); });

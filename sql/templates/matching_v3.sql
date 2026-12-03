@@ -152,6 +152,7 @@ language sql stable as $function$
     select array(select jsonb_array_elements_text(r -> 'generic_tags')) as generic,
            array(select jsonb_array_elements_text(r -> 'tag_categories')) as categories,
            (r ->> 'max_job_age_days')::integer as max_age,
+           array(select jsonb_array_elements_text(r -> 'deadline_sources')) as deadline_sources,
            (r ->> 'max_per_type')::integer as max_per_type,
            coalesce(p_min_score, (r ->> 'min_score')::integer) as min_score,
            coalesce(p_limit, (r ->> 'limit')::integer) as lim,
@@ -211,6 +212,7 @@ language sql stable as $function$
       and coalesce(o.status, '') <> 'expired'
       and (coalesce(o.rolling, false) or o.deadline is null or o.deadline >= current_date)
       and (lower(coalesce(o.type, '')) not in ('job', 'internship')
+           or (o.deadline is not null and coalesce(o.source, '') = any(st.deadline_sources))
            or case when o.date_posted is not null then o.date_posted >= current_date - st.max_age
                    when o.deadline is not null then o.deadline >= current_date
                    else o.created_at is null or o.created_at::date >= current_date - st.max_age end)

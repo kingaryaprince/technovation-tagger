@@ -161,7 +161,8 @@ def level_ok(alum, opp):
 
 
 def fresh(opp, today):
-    """Not expired, deadline not passed; jobs and internships posted in the last 30 days."""
+    """Not expired, deadline not passed; jobs and internships posted in the last 30 days, except
+    from deadline_sources, whose listings with a deadline stay until it passes."""
     if opp.get('status') == 'expired':
         return False
     deadline = opp.get('deadline')
@@ -169,6 +170,8 @@ def fresh(opp, today):
         return False
     if (opp.get('type') or '').lower() not in LEVELED_TYPES:
         return True
+    if deadline is not None and (opp.get('source') or '') in RULES['deadline_sources']:
+        return True                     # programs that post months ahead: open until the deadline
     cutoff = today - timedelta(days=RULES['max_job_age_days'])
     posted = opp.get('date_posted')
     if posted is not None:
