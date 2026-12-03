@@ -20,7 +20,12 @@ const root = path.join(__dirname, '..');
     create table opportunities (
       id uuid primary key default gen_random_uuid(), title text, type text, organization text,
       url text, deadline date, rolling boolean, status text, source text, tags text[],
-      location text, remote boolean, date_posted date, created_at timestamptz);`);
+      location text, remote boolean, date_posted date, created_at timestamptz,
+      description text);`);
+  // A UN row saved before the languages column existed: 017 backfills it from the description.
+  await db.query(`insert into opportunities (title, type, source, status, tags, location, description, created_at)
+                  values ('Backfilled', 'volunteer', 'unv', 'pending', '{Www A,Www B}', 'Online',
+                          E'Translate posters.\\nLanguages: Portuguese, Spanish\\nTask: x', now())`);
   // 012, 014, then 017 replaces them, as in Supabase.
   for (const file of ['012_top_opportunities.sql', '014_better_matching.sql', '017_matching_v3.sql']) {
     await db.exec(fs.readFileSync(path.join(root, 'sql', file), 'utf8'));
@@ -94,6 +99,26 @@ const root = path.join(__dirname, '..');
     const got = (await db.query('select title from top_opportunities_for_alum($1, 10)', [alum]))
       .rows.map(r => r.title).sort();
     assert.deepEqual(got, want, 'deadline source, ' + home);
+    checks++;
+  }
+  // Language: listings that name languages go only to alumni who speak one (blanks not checked).
+  const back = (await db.query(`select languages from opportunities where title = 'Backfilled'`)).rows[0];
+  assert.deepEqual(back.languages, ['Portuguese', 'Spanish']);
+  checks++;
+  await db.query(`insert into opportunities (title, type, source, status, tags, location, languages, created_at)
+                  values ('Needs English', 'volunteer', 'unv', 'pending', '{Www A,Www B}', 'Online', '{English}', now()),
+                         ('Needs nothing', 'volunteer', 'unv', 'pending', '{Www A,Www B}', 'Online', null, now())`);
+  for (const [speaks, want] of [['Arabic (Darija), French, English', ['Needs English', 'Needs nothing']],
+                                ['Español', ['Backfilled', 'Needs nothing']],
+                                ['', ['Backfilled', 'Needs English', 'Needs nothing']]]) {
+    const alum = (await db.query(
+      `insert into alumni_intake_responses (tags, raw_answers)
+       values ('{"skills": ["Www A", "Www B"]}',
+               jsonb_build_object('current_location', 'Casablanca, Morocco', 'languages', $1::text))
+       returning id`, [speaks])).rows[0].id;
+    const got = (await db.query('select title from top_opportunities_for_alum($1, 10)', [alum]))
+      .rows.map(r => r.title).sort();
+    assert.deepEqual(got, want, 'languages: ' + speaks);
     checks++;
   }
   console.log(`matching SQL: ${checks} checks passed`);

@@ -64,6 +64,7 @@ class RowTests(unittest.TestCase):
             self.assertIn(text, row['description'])
         self.assertNotIn('<', row['description'])
         self.assertEqual(row['missing_fields'], [])
+        self.assertEqual(row['languages'], ['English', 'French'])
 
     def test_short_row_without_details_and_bad_values(self):
         row = unv.to_row({**item(3, ends='soon'), 'hostEntity': None}, {})

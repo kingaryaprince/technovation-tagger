@@ -19,6 +19,12 @@
 
 alter table public.opportunities add column if not exists link_status text;
 alter table public.opportunities add column if not exists link_checked_at timestamptz;
+-- Languages a listing needs (UN Volunteers assignments name them); empty: not checked.
+alter table public.opportunities add column if not exists languages text[];
+-- UN rows saved before this column existed: read the 'Languages:' line of their description.
+update public.opportunities
+set languages = regexp_split_to_array(substring(description from '(?n)^Languages: ([^\n]+)$'), ',\s*')
+where source = 'unv' and languages is null and description ~ '(?n)^Languages: ';
 
 create or replace function public.matching_rules() returns jsonb
 language sql immutable as $fn$
@@ -508,6 +514,30 @@ language sql immutable as $fn$
    "british virgin islands"
   ],
   "local_bonus": 1
+ },
+ "languages": {
+  "_note": "A listing that names languages (opportunities.languages) goes only to alumni whose intake answer 'languages' names at least one of them. If either side is blank, language isn't checked. Aliases map other spellings to the English names listings use.",
+  "aliases": {
+   "español": "spanish",
+   "espanol": "spanish",
+   "castellano": "spanish",
+   "français": "french",
+   "francais": "french",
+   "português": "portuguese",
+   "portugues": "portuguese",
+   "deutsch": "german",
+   "italiano": "italian",
+   "mandarin": "chinese",
+   "cantonese": "chinese",
+   "putonghua": "chinese",
+   "farsi": "persian",
+   "kiswahili": "swahili",
+   "darija": "arabic",
+   "bahasa indonesia": "indonesian",
+   "bahasa melayu": "malay",
+   "tagalog": "filipino",
+   "hindustani": "hindi"
+  }
  }
 }$rules$::jsonb
 $fn$;
@@ -625,6 +655,21 @@ language sql immutable as $fn$
   select regexp_replace(word, '([.^$*+?()\[\]{}|\\])', '\\\1', 'g')
 $fn$;
 
+-- An alum's 'languages' answer, lower-case, other spellings mapped to English names (matching.speaks).
+create or replace function public.match_speaks(answer text) returns text
+language plpgsql immutable as $fn$
+declare
+  low text := lower(coalesce(answer, ''));
+  a record;
+begin
+  for a in select key, value from jsonb_each_text(public.matching_rules() -> 'languages' -> 'aliases')
+           order by length(key) desc loop
+    low := regexp_replace(low, '\m' || public.match_rx_escape(a.key) || '\M', a.value, 'g');
+  end loop;
+  return low;
+end
+$fn$;
+
 -- The return columns changed, so the old function has to go first.
 drop function if exists public.top_opportunities_for_alum(uuid, integer, integer);
 
@@ -673,6 +718,8 @@ language sql stable as $function$
            array(select public.match_as_list(case when jsonb_typeof(a.tags) = 'object'
                                                   then a.tags -> 'career_stage' end)) as stages,
            public.match_wanted_types(a.raw_answers) as wanted,
+           public.match_speaks(case when jsonb_typeof(a.raw_answers -> 'languages') = 'string'
+                                    then a.raw_answers ->> 'languages' end) as speaks,
            pl.country,
            case when pl.city is not null then '\m' || public.match_rx_escape(pl.city) || '\M' end as city_rx,
            case when pl.state is not null then '\m' || pl.state || '\M' end as state_rx,
@@ -704,6 +751,12 @@ language sql stable as $function$
                    when o.deadline is not null then o.deadline >= current_date
                    else o.created_at is null or o.created_at::date >= current_date - st.max_age end)
       and m.points >= st.min_score
+      -- Language: listings that name languages need the alum to speak one (blanks: not checked).
+      and (cardinality(coalesce(o.languages, '{}')) = 0
+           or btrim(al.speaks) = ''
+           or exists (select 1 from unnest(o.languages) l
+                      where btrim(l) <> ''
+                        and al.speaks ~ ('\m' || public.match_rx_escape(btrim(public.match_speaks(l))) || '\M')))
   ),
   leveled as (
     -- Level of jobs and internships from type and title (null for other types).

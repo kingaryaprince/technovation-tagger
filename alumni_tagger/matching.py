@@ -26,7 +26,9 @@ What decides a match:
      don't get listings that are only abroad, and listings in their city or state rank higher.
   5. What they asked for. If they ticked kinds of opportunities (Jobs, Volunteering...) and
      some matches are of those kinds, only those are sent.
-  6. Variety. At most 3 of one type in a digest of 5 while other types are available, and
+  6. Language. A listing that names languages (UN assignments do) goes only to alumni who
+     speak at least one of them, by their intake answer; a blank on either side isn't checked.
+  7. Variety. At most 3 of one type in a digest of 5 while other types are available, and
      equal scores take turns between sources.
 """
 import argparse
@@ -224,6 +226,25 @@ def local_bonus(alum_place, opp):
     return RULES['location']['local_bonus'] if near else 0
 
 
+def speaks(text):
+    """An alum's 'languages' answer, lower-case, with other spellings mapped to English names
+    ('Español, Darija' -> 'spanish, arabic')."""
+    low = (text or '').lower() if isinstance(text, str) else ''
+    for alias, name in sorted(RULES['languages']['aliases'].items(), key=lambda a: -len(a[0])):
+        low = re.sub(r'\b' + re.escape(alias) + r'\b', name, low)
+    return low
+
+
+def language_ok(alum, opp):
+    """Listings that name languages need the alum to speak one; blanks aren't checked."""
+    needed = [l for l in (opp.get('languages') or []) if isinstance(l, str) and l.strip()]
+    answers = alum.get('raw_answers') if isinstance(alum.get('raw_answers'), dict) else {}
+    mine = speaks(answers.get('languages'))
+    if not needed or not mine.strip():
+        return True
+    return any(_has_word(mine, speaks(l).strip()) for l in needed)
+
+
 # ---------- ranking ----------
 
 def points(tag):
@@ -241,7 +262,8 @@ def rank(alum, opportunities, today, limit=None, min_score=None):
     where = place(location if isinstance(location, str) else None)
     found = []
     for order, opp in enumerate(opportunities):
-        if not (fresh(opp, today) and level_ok(alum, opp) and location_ok(where, opp)):
+        if not (fresh(opp, today) and level_ok(alum, opp) and location_ok(where, opp)
+                and language_ok(alum, opp)):
             continue
         matched = sorted(set(opp.get('tags') or []) & mine,
                          key=lambda t: (t in RULES['generic_tags'], t))

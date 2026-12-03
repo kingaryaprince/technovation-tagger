@@ -52,7 +52,7 @@ USER_AGENT = 'TechnovationAlumniHub-opportunities/1.0 (student nonprofit project
 STATUSES = ('pending', 'active')
 EXPIRED = 'expired'
 FIELDS = ['type', 'title', 'organization', 'location', 'remote', 'description', 'url',
-          'deadline', 'rolling', 'date_posted', 'missing_fields']
+          'deadline', 'rolling', 'date_posted', 'languages', 'missing_fields']
 REVIEW_FIELDS = ['title', 'organization', 'location', 'description', 'url', 'deadline']
 PAGE_SIZE = 1000
 BATCH_SIZE = 500
@@ -150,6 +150,8 @@ def to_row(item, details):
         'deadline': day(item.get('sourcingEndDate')),
         'rolling': False,
         'date_posted': day(item.get('publishDate')),
+        # The matching sends a listing only to alumni who speak one of these (empty: anyone).
+        'languages': languages(details),
     }
     row['missing_fields'] = [f for f in REVIEW_FIELDS if not row.get(f)]
     return row
@@ -234,8 +236,8 @@ def existing_rows(db):
 def same(field, old, new):
     if field in ('deadline', 'date_posted'):
         return (str(old)[:10] if old else None) == new
-    if field == 'missing_fields':
-        return sorted(old or []) == sorted(new)
+    if field in ('missing_fields', 'languages'):
+        return sorted(old or []) == sorted(new or [])
     return old == new
 
 
@@ -309,7 +311,8 @@ def run(limit=None, status='pending', dry_run=False, details=True, today=None, s
                 failed += 1             # keep the short text; the row is still added
         elif row['source_id'] in existing:
             old = existing[row['source_id']]   # keep the detailed text saved the first time
-            row = {**row, 'description': old.get('description') or row['description']}
+            row = {**row, 'description': old.get('description') or row['description'],
+                   'languages': old.get('languages') or row['languages']}
         rows.append(row)
     new, changed, expire = changes(rows, existing, today, complete, limit,
                                    listed={str(i['id']) for i in items})

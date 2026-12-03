@@ -484,5 +484,29 @@
       "british virgin islands"
     ],
     "local_bonus": 1
+  },
+  "languages": {
+    "_note": "A listing that names languages (opportunities.languages) goes only to alumni whose intake answer 'languages' names at least one of them. If either side is blank, language isn't checked. Aliases map other spellings to the English names listings use.",
+    "aliases": {
+      "español": "spanish",
+      "espanol": "spanish",
+      "castellano": "spanish",
+      "français": "french",
+      "francais": "french",
+      "português": "portuguese",
+      "portugues": "portuguese",
+      "deutsch": "german",
+      "italiano": "italian",
+      "mandarin": "chinese",
+      "cantonese": "chinese",
+      "putonghua": "chinese",
+      "farsi": "persian",
+      "kiswahili": "swahili",
+      "darija": "arabic",
+      "bahasa indonesia": "indonesian",
+      "bahasa melayu": "malay",
+      "tagalog": "filipino",
+      "hindustani": "hindi"
+    }
   }
 }

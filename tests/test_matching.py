@@ -136,6 +136,36 @@ class SharedCasesTest(unittest.TestCase):
         self.assertFalse(matching.location_ok(ghana, {'location': 'Online', 'source': 'usajobs'}))
         self.assertTrue(matching.location_ok(matching.place('Austin, USA'), {'location': 'Online'}))
 
+    def test_language_rule(self):
+        def alum(text):
+            return {'raw_answers': {'languages': text}}
+        portuguese = {'languages': ['Portuguese']}
+        either = {'languages': ['Spanish', 'English']}
+        self.assertFalse(matching.language_ok(alum('Arabic (Darija), French, English'), portuguese))
+        self.assertTrue(matching.language_ok(alum('Arabic (Darija), French, English'), either))
+        self.assertTrue(matching.language_ok(alum('Español, Kiswahili'), either))     # alias
+        self.assertTrue(matching.language_ok(alum('Mandarin'), {'languages': ['Chinese']}))
+        self.assertFalse(matching.language_ok(alum('English'), {'languages': ['French', 'Susu']}))
+        self.assertTrue(matching.language_ok(alum(''), portuguese))                   # blank alum
+        self.assertTrue(matching.language_ok({}, portuguese))
+        self.assertTrue(matching.language_ok(alum('English'), {'languages': []}))     # blank listing
+        self.assertTrue(matching.language_ok(alum('English'), {}))
+
+    def test_language_and_location_together(self):
+        """Online: anyone who shares a language. Onsite: only alumni living there who share one."""
+        kenya = {'raw_answers': {'languages': 'English, Swahili', 'current_location': 'Nairobi, Kenya'}}
+        ghana = {'raw_answers': {'languages': 'English, Twi', 'current_location': 'Accra, Ghana'}}
+        online_en = {'location': 'Online', 'languages': ['English']}
+        online_pt = {'location': 'Online', 'languages': ['Portuguese']}
+        onsite_ke = {'location': 'Nairobi, Kenya', 'languages': ['English']}
+        def ok(a, o):
+            return (matching.location_ok(matching.place(a['raw_answers']['current_location']), o)
+                    and matching.language_ok(a, o))
+        self.assertTrue(ok(kenya, online_en) and ok(ghana, online_en))
+        self.assertFalse(ok(kenya, online_pt) or ok(ghana, online_pt))
+        self.assertTrue(ok(kenya, onsite_ke))
+        self.assertFalse(ok(ghana, onsite_ke))
+
     def test_matches_expected(self):
         cases = json.loads(CASES_PATH.read_text())
         got = case_results(cases, TODAY)
