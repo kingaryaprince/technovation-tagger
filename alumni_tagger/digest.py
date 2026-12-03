@@ -367,7 +367,14 @@ def main():
     args = parser.parse_args()
     today = date.today()
     try:
-        pairs = load_sample(today) if args.sample else load_supabase()
+        if args.sample:
+            pairs = load_sample(today)
+        else:
+            # Like a real send: skip matches whose link is gone, keep the top five.
+            from . import links
+            cache = {}
+            pairs = [(alum, links.keep_live(None, opps, TOP_N, cache=cache))
+                     for alum, opps in load_supabase()]
     except (ValueError, OSError, ServiceError) as exc:   # missing keys, bad config, Supabase errors
         raise SystemExit(f'Stopped: {exc}')
     results = build(pairs, today, 'sample' if args.sample else 'Supabase')
