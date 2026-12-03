@@ -462,85 +462,16 @@ begin
 end
 $fn$;
 
--- Level of a job or internship from its type and title; null for other types (matching.level).
-create or replace function public.match_level(o_type text, o_title text) returns text
-language plpgsql immutable as $fn$
-declare
-  r jsonb := public.matching_rules() -> 'levels';
-  t text := lower(coalesce(o_type, ''));
-  p record;
-begin
-  if t not in ('job', 'internship') then
-    return null;
-  end if;
-  if (r -> 'by_type') ? t then
-    return r -> 'by_type' ->> t;
-  end if;
-  for p in select value, ord from jsonb_array_elements(r -> 'patterns') with ordinality x(value, ord)
-           order by ord loop
-    if lower(coalesce(o_title, '')) ~ (p.value ->> 1) then
-      return p.value ->> 0;
-    end if;
-  end loop;
-  return 'any';
-end
-$fn$;
+-- Older drafts of this file had per-row helper functions; the main function now does that
+-- work inline with a few combined patterns, which is many times faster.
+drop function if exists public.match_level(text, text);
+drop function if exists public.match_location_ok(text, text, boolean, text);
+drop function if exists public.match_local_bonus(text, text, text, text);
 
--- Whether a listing's location suits the alum (matching.location_ok).
-create or replace function public.match_location_ok(a_country text, o_location text,
-                                                    o_remote boolean, o_source text)
-returns boolean
-language plpgsql immutable as $fn$
-declare
-  r jsonb := public.matching_rules() -> 'location';
-  raw text := coalesce(o_location, '');
-  low text := lower(coalesce(o_location, ''));
-  countries text[];
-  us boolean;
-  us_source boolean;
-begin
-  if a_country is null then
-    return true;
-  end if;
-  select coalesce(array_agg(distinct coalesce(r -> 'country_aliases' ->> w, w)), '{}') into countries
-  from (select jsonb_array_elements_text(r -> 'countries') as w
-        union select jsonb_object_keys(r -> 'country_aliases')) words
-  where public.match_has_word(low, w);
-  us_source := coalesce(o_source, '') in (select jsonb_array_elements_text(r -> 'us_only_sources'));
-  us := us_source
-        or low ~ (r ->> 'us_markers')
-        or raw ~ ('\m(' || (select string_agg(k, '|') from jsonb_object_keys(r -> 'us_states') k) || ')\M')
-        or exists (select 1 from jsonb_each_text(r -> 'us_states') e(k, v)
-                   where public.match_has_word(low, lower(v)));
-  if a_country = 'us' then
-    return cardinality(countries) = 0 or us;
-  end if;
-  if us_source then
-    return false;
-  end if;
-  if btrim(raw) = '' then
-    return true;                        -- no place given (online, or anywhere)
-  end if;
-  return a_country = any(countries)
-         or ((coalesce(o_remote, false) or public.match_has_word(low, 'remote'))
-             and not low ~ (r ->> 'us_only_remote')
-             and not us);
-end
-$fn$;
-
--- Extra points for a listing in a US alum's city or state (matching.local_bonus).
-create or replace function public.match_local_bonus(a_country text, a_city text, a_state text,
-                                                    o_location text)
-returns integer
+-- Escape a literal for use inside a regular expression.
+create or replace function public.match_rx_escape(word text) returns text
 language sql immutable as $fn$
-  select case when a_country = 'us'
-               and ((a_city is not null and public.match_has_word(lower(coalesce(o_location, '')), a_city))
-                    or (a_state is not null
-                        and (coalesce(o_location, '') ~ ('\m' || a_state || '\M')
-                             or public.match_has_word(lower(coalesce(o_location, '')),
-                                 lower(public.matching_rules() -> 'location' -> 'us_states' ->> a_state)))))
-              then (public.matching_rules() -> 'location' ->> 'local_bonus')::integer
-              else 0 end
+  select regexp_replace(word, '([.^$*+?()\[\]{}|\\])', '\\\1', 'g')
 $fn$;
 
 -- The return columns changed, so the old function has to go first.
@@ -560,7 +491,23 @@ language sql stable as $function$
            (r ->> 'max_per_type')::integer as max_per_type,
            coalesce(p_min_score, (r ->> 'min_score')::integer) as min_score,
            coalesce(p_limit, (r ->> 'limit')::integer) as lim,
-           r -> 'levels' -> 'allowed' as allowed
+           r -> 'levels' -> 'allowed' as allowed,
+           r -> 'levels' -> 'by_type' as by_type,
+           r -> 'levels' -> 'patterns' as patterns,
+           r -> 'location' -> 'country_aliases' as aliases,
+           array(select jsonb_array_elements_text(r -> 'location' -> 'us_only_sources')) as us_sources,
+           r -> 'location' ->> 'us_markers' as us_rx,
+           r -> 'location' ->> 'us_only_remote' as us_remote_rx,
+           (r -> 'location' ->> 'local_bonus')::integer as local_bonus,
+           -- One pattern for every country word, one for state codes, one for state names.
+           (select '\m(' || string_agg(public.match_rx_escape(w), '|' order by length(w) desc, w) || ')\M'
+            from (select jsonb_array_elements_text(r -> 'location' -> 'countries') as w
+                  union select jsonb_object_keys(r -> 'location' -> 'country_aliases')) words) as country_rx,
+           (select '\m(' || string_agg(k, '|') || ')\M'
+            from jsonb_object_keys(r -> 'location' -> 'us_states') k) as state_code_rx,
+           (select '\m(' || string_agg(public.match_rx_escape(lower(v)), '|' order by length(v) desc) || ')\M'
+            from jsonb_each_text(r -> 'location' -> 'us_states') e(k, v)) as state_name_rx,
+           r -> 'location' -> 'us_states' as states
     from rules
   ),
   alum as (
@@ -573,7 +520,11 @@ language sql stable as $function$
            array(select public.match_as_list(case when jsonb_typeof(a.tags) = 'object'
                                                   then a.tags -> 'career_stage' end)) as stages,
            public.match_wanted_types(a.raw_answers) as wanted,
-           pl.country, pl.city, pl.state
+           pl.country,
+           case when pl.city is not null then '\m' || public.match_rx_escape(pl.city) || '\M' end as city_rx,
+           case when pl.state is not null then '\m' || pl.state || '\M' end as state_rx,
+           case when pl.state is not null
+                then '\m' || public.match_rx_escape(lower(st.states ->> pl.state)) || '\M' end as state_word_rx
     from alumni_intake_responses a
     cross join settings st
     cross join lateral public.match_place(
@@ -591,7 +542,8 @@ language sql stable as $function$
              coalesce(sum(case when t = any(st.generic) then 1 else 2 end), 0)::integer as points
       from (select unnest(o.tags) intersect select unnest(al.tags)) shared(t)
     ) m
-    where coalesce(o.status, '') <> 'expired'
+    where (st.min_score <= 0 or o.tags && al.tags)
+      and coalesce(o.status, '') <> 'expired'
       and (coalesce(o.rolling, false) or o.deadline is null or o.deadline >= current_date)
       and (lower(coalesce(o.type, '')) not in ('job', 'internship')
            or case when o.date_posted is not null then o.date_posted >= current_date - st.max_age
@@ -599,16 +551,49 @@ language sql stable as $function$
                    else o.created_at is null or o.created_at::date >= current_date - st.max_age end)
       and m.points >= st.min_score
   ),
+  leveled as (
+    -- Level of jobs and internships from type and title (null for other types).
+    select c.*,
+           case when lower(coalesce(c.type, '')) not in ('job', 'internship') then null
+                when st.by_type ? lower(c.type) then st.by_type ->> lower(c.type)
+                else coalesce((select x.value ->> 0
+                               from jsonb_array_elements(st.patterns) with ordinality x(value, ord)
+                               where lower(coalesce(c.title, '')) ~ (x.value ->> 1)
+                               order by ord limit 1), 'any') end as lvl,
+           lower(coalesce(c.location, '')) as low
+    from candidates c cross join settings st
+  ),
+  placed as (
+    select l.*,
+           array(select distinct coalesce(st.aliases ->> m[1], m[1])
+                 from regexp_matches(l.low, st.country_rx, 'g') m) as countries,
+           (l.source = any(st.us_sources)) as us_source,
+           (coalesce(l.source, '') = any(st.us_sources)
+            or l.low ~ st.us_rx
+            or coalesce(l.location, '') ~ st.state_code_rx
+            or l.low ~ st.state_name_rx) as us
+    from leveled l cross join settings st
+    where l.lvl is null
+       or exists (select 1 from alum al,
+                         unnest(case when cardinality(al.stages) = 0 then array[''] else al.stages end) s
+                  where (st.allowed -> s) ? l.lvl)
+  ),
   suitable as (
-    select c.*, c.points + public.match_local_bonus(al.country, al.city, al.state, c.location) as total
-    from candidates c
-    cross join alum al
-    cross join settings st
-    where (public.match_level(c.type, c.title) is null
-           or exists (select 1 from unnest(case when cardinality(al.stages) = 0 then array['']
-                                                else al.stages end) s
-                      where (st.allowed -> s) ? public.match_level(c.type, c.title)))
-      and public.match_location_ok(al.country, c.location, c.remote, c.source)
+    select p.*,
+           p.points + case when al.country = 'us'
+                            and ((al.city_rx is not null and p.low ~ al.city_rx)
+                                 or (al.state_rx is not null
+                                     and (coalesce(p.location, '') ~ al.state_rx or p.low ~ al.state_word_rx)))
+                           then st.local_bonus else 0 end as total
+    from placed p cross join alum al cross join settings st
+    where al.country is null
+       or (al.country = 'us' and (cardinality(p.countries) = 0 or p.us))
+       or (al.country <> 'us' and not coalesce(p.us_source, false)
+           and (btrim(coalesce(p.location, '')) = ''
+                or al.country = any(p.countries)
+                or ((coalesce(p.remote, false) or p.low ~ '\mremote\M')
+                    and not p.low ~ st.us_remote_rx
+                    and not p.us)))
   ),
   picked as (
     select s.* from suitable s cross join alum al
