@@ -200,7 +200,8 @@
       "pathways_to_science"
     ],
     "us_markers": "\\m(usa|u\\.s\\.a?\\.?|united states|america)\\M",
-    "us_only_remote": "remote[^;]*\\m(us|usa|united states)\\M",
+    "remote_words": "\\m(remote|online|virtual|worldwide|global|anywhere)\\M",
+    "us_only_remote": "\\m(remote|online|virtual)\\M[^;]*\\m(us|usa|united states)\\M",
     "us_states": {
       "AL": "Alabama",
       "AK": "Alaska",

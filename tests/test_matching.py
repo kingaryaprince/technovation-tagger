@@ -116,11 +116,25 @@ class LevelAndPlaceTest(unittest.TestCase):
         self.assertEqual(matching.place('Accra, Ghana'), ('ghana', 'accra', None))
         self.assertEqual(matching.place('London, UK'), ('united kingdom', 'london', None))
         self.assertEqual(matching.place('Somewhere'), (None, None, None))
+        # A country inside a segment, not after a comma.
+        self.assertEqual(matching.place('Santiago de Chile '), ('chile', None, None))
+        self.assertEqual(matching.place('Lagos Nigeria'), ('nigeria', None, None))
+        self.assertEqual(matching.place('Seoul, Republic of Korea'), ('korea', 'seoul', None))
         self.assertEqual(matching.place(''), (None, None, None))
 
 
 class SharedCasesTest(unittest.TestCase):
     """tests/matching_cases.json: the SQL function is checked against the same file."""
+
+    def test_online_and_worldwide_listings_reach_alumni_abroad(self):
+        ghana = matching.place('Accra, Ghana')
+        for where in ['Online', 'Virtual', 'Worldwide', 'Remote (global)', 'Anywhere', '']:
+            self.assertTrue(matching.location_ok(ghana, {'location': where}), where)
+        for where in ['Online (US only)', 'Remote - United States', 'Virtual, USA',
+                      'Austin, TX', 'Toronto, Canada']:
+            self.assertFalse(matching.location_ok(ghana, {'location': where}), where)
+        self.assertFalse(matching.location_ok(ghana, {'location': 'Online', 'source': 'usajobs'}))
+        self.assertTrue(matching.location_ok(matching.place('Austin, USA'), {'location': 'Online'}))
 
     def test_matches_expected(self):
         cases = json.loads(CASES_PATH.read_text())

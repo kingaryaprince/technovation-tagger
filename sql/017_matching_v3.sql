@@ -224,7 +224,8 @@ language sql immutable as $fn$
    "pathways_to_science"
   ],
   "us_markers": "\\m(usa|u\\.s\\.a?\\.?|united states|america)\\M",
-  "us_only_remote": "remote[^;]*\\m(us|usa|united states)\\M",
+  "remote_words": "\\m(remote|online|virtual|worldwide|global|anywhere)\\M",
+  "us_only_remote": "\\m(remote|online|virtual)\\M[^;]*\\m(us|usa|united states)\\M",
   "us_states": {
    "AL": "Alabama",
    "AK": "Alaska",
@@ -457,6 +458,18 @@ begin
         exit;
       end if;
     end loop;
+    if country is null then
+      -- A country named inside a segment ('Santiago de Chile'): the last one mentioned.
+      select coalesce(r -> 'country_aliases' ->> w, w) into country
+      from (select jsonb_array_elements_text(r -> 'countries') as w
+            union select jsonb_object_keys(r -> 'country_aliases')) words
+      cross join lateral (select '\m' || public.match_rx_escape(w) || '\M' as rx) pat
+      cross join lateral (select regexp_count(lower(location), pat.rx) as n) c
+      cross join lateral (select regexp_instr(lower(location), pat.rx, 1, c.n) as p) found
+      where c.n > 0
+      order by found.p desc, w desc
+      limit 1;
+    end if;
   end if;
   city := case when cardinality(segs) >= 2 then lower(segs[1]) end;
 end
@@ -498,6 +511,7 @@ language sql stable as $function$
            array(select jsonb_array_elements_text(r -> 'location' -> 'us_only_sources')) as us_sources,
            r -> 'location' ->> 'us_markers' as us_rx,
            r -> 'location' ->> 'us_only_remote' as us_remote_rx,
+           r -> 'location' ->> 'remote_words' as remote_rx,
            (r -> 'location' ->> 'local_bonus')::integer as local_bonus,
            -- One pattern for every country word, one for state codes, one for state names.
            (select '\m(' || string_agg(public.match_rx_escape(w), '|' order by length(w) desc, w) || ')\M'
@@ -591,7 +605,7 @@ language sql stable as $function$
        or (al.country <> 'us' and not coalesce(p.us_source, false)
            and (btrim(coalesce(p.location, '')) = ''
                 or al.country = any(p.countries)
-                or ((coalesce(p.remote, false) or p.low ~ '\mremote\M')
+                or ((coalesce(p.remote, false) or p.low ~ st.remote_rx)
                     and not p.low ~ st.us_remote_rx
                     and not p.us)))
   ),

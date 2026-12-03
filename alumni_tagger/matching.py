@@ -124,6 +124,14 @@ def place(location):
             if name in loc['countries']:
                 country = name
                 break
+        if country is None:
+            # A country named inside a segment ('Santiago de Chile'): the last one mentioned.
+            low = (location or '').lower()
+            hits = [(m.start(), loc['country_aliases'].get(w, w))
+                    for w in set(loc['countries']) | set(loc['country_aliases'])
+                    for m in re.finditer(r'\b' + re.escape(w) + r'\b', low)]
+            if hits:
+                country = max(hits)[1]
     city = segments[0].lower() if len(segments) >= 2 else None
     return country, city, state
 
@@ -182,7 +190,7 @@ def opp_place(opp):
           or _rx(loc['us_markers']).search(low) is not None
           or re.search(r'\b(' + '|'.join(loc['us_states']) + r')\b', raw) is not None
           or any(_has_word(low, name.lower()) for name in loc['us_states'].values()))
-    remote = bool(opp.get('remote')) or _has_word(low, 'remote')
+    remote = bool(opp.get('remote')) or _rx(loc['remote_words']).search(low) is not None
     us_remote = _rx(loc['us_only_remote']).search(low) is not None
     return countries, us, remote, us_remote
 

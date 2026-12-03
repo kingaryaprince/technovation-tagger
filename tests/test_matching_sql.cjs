@@ -56,10 +56,27 @@ const root = path.join(__dirname, '..');
   const places = {
     'San Diego, CA, USA': ['us', 'san diego', 'CA'], 'Austin, Texas': ['us', 'austin', 'TX'],
     'Accra, Ghana': ['ghana', 'accra', null], 'London, UK': ['united kingdom', 'london', null],
-    'Somewhere': [null, null, null]};
+    'Somewhere': [null, null, null], 'Santiago de Chile ': ['chile', null, null],
+    'Lagos Nigeria': ['nigeria', null, null], 'Seoul, Republic of Korea': ['korea', 'seoul', null]};
   for (const [text, want] of Object.entries(places)) {
     const p = (await db.query('select * from match_place($1)', [text])).rows[0];
     assert.deepEqual([p.country, p.city, p.state], want, text);
+    checks++;
+  }
+  // Online and worldwide listings reach alumni abroad; US-only ones don't (matching.location_ok).
+  for (const where of ['Online', 'Worldwide', 'Online (US only)', 'Austin, TX']) {
+    await db.query(`insert into opportunities (title, type, source, status, tags, location, created_at)
+                    values ($1, 'volunteer', 'test', 'pending', '{Zzz A,Zzz B}', $1, now())`, [where]);
+  }
+  for (const [home, want] of [['Santiago de Chile', ['Online', 'Worldwide']],
+                              ['Austin, USA', ['Austin, TX', 'Online', 'Online (US only)', 'Worldwide']]]) {
+    const abroad = (await db.query(
+      `insert into alumni_intake_responses (tags, raw_answers)
+       values ('{"skills": ["Zzz A", "Zzz B"]}', jsonb_build_object('current_location', $1::text))
+       returning id`, [home])).rows[0].id;
+    const got = (await db.query('select title from top_opportunities_for_alum($1, 10)', [abroad]))
+      .rows.map(r => r.title).sort();
+    assert.deepEqual(got, want, home);
     checks++;
   }
   console.log(`matching SQL: ${checks} checks passed`);
