@@ -1,54 +1,791 @@
 {
-  "_note": "Shared by tests/test_matching.py (digest.rank) and tests/test_matching_sql.cjs (top_opportunities_for_alum), so the Python and SQL matching stay identical.",
-  "alumni": {
-    "student": {"career_stage": ["Student"], "skills": ["Python", "SQL"],
-                "interests": ["Job Searching", "Leadership"], "industry": []},
-    "working_student": {"career_stage": ["Student + Working"], "skills": ["Python", "SQL"],
-                        "interests": ["Job Searching", "Leadership"]},
-    "experienced": {"career_stage": ["Experienced (5+ yrs)"], "skills": ["Python", "SQL"],
-                    "interests": ["Job Searching", "Leadership"]},
-    "no_stage": {"skills": ["Python", "SQL"], "interests": ["Job Searching", "Leadership"]},
-    "project_tags_only": {"career_stage": ["Student"], "project_built_with": ["Python"]}
+ "_note": "Shared by tests/test_matching.py (matching.rank) and tests/test_matching_sql.cjs (top_opportunities_for_alum), so the Python and SQL matching stay identical. Dates are relative to the day the test runs. Regenerate 'expected' with: python3 tests/test_matching.py --update (then check the diff by eye).",
+ "alumni": {
+  "student": {
+   "tags": {
+    "career_stage": [
+     "Student"
+    ],
+    "skills": [
+     "Python",
+     "SQL"
+    ],
+    "interests": [
+     "Job Searching",
+     "Leadership"
+    ],
+    "industry": []
+   },
+   "answers": {
+    "current_location": "San Diego, CA, USA"
+   }
   },
-  "opportunities": [
-    {"title": "Python intern", "type": "internship", "source": "simplify",
-     "tags": ["Job Searching", "Python"], "deadline": null, "created": 1},
-    {"title": "Generic intern", "type": "internship", "source": "simplify",
-     "tags": ["Job Searching", "Leadership"], "deadline": null, "created": 2},
-    {"title": "Leadership only", "type": "volunteer", "source": "americorps",
-     "tags": ["Leadership"], "deadline": null, "created": 3},
-    {"title": "SQL volunteer", "type": "volunteer", "source": "americorps",
-     "tags": ["Leadership", "SQL"], "deadline": "2099-01-01", "created": 4},
-    {"title": "Python and SQL job", "type": "job", "source": "usajobs",
-     "tags": ["Python", "SQL"], "deadline": "2099-06-01", "created": 5},
-    {"title": "Expired intern", "type": "internship", "source": "simplify", "status": "expired",
-     "tags": ["Python", "SQL"], "deadline": null, "created": 6},
-    {"title": "Past deadline", "type": "job", "source": "usajobs",
-     "tags": ["Python", "SQL"], "deadline": "2020-01-01", "created": 7}
-  ],
-  "expected": {
-    "student": [
-      ["Python and SQL job", 4, ["Python", "SQL"]],
-      ["SQL volunteer", 3, ["SQL", "Leadership"]],
-      ["Python intern", 3, ["Python", "Job Searching"]],
-      ["Generic intern", 2, ["Job Searching", "Leadership"]]
+  "working_student": {
+   "tags": {
+    "career_stage": [
+     "Student + Working"
     ],
-    "working_student": [
-      ["Python and SQL job", 4, ["Python", "SQL"]],
-      ["SQL volunteer", 3, ["SQL", "Leadership"]],
-      ["Python intern", 3, ["Python", "Job Searching"]],
-      ["Generic intern", 2, ["Job Searching", "Leadership"]]
+    "skills": [
+     "Python",
+     "SQL"
     ],
-    "experienced": [
-      ["Python and SQL job", 4, ["Python", "SQL"]],
-      ["SQL volunteer", 3, ["SQL", "Leadership"]]
+    "interests": [
+     "Job Searching",
+     "Leadership"
+    ]
+   }
+  },
+  "early_career": {
+   "tags": {
+    "career_stage": [
+     "Early Career (0-4 yrs)"
     ],
-    "no_stage": [
-      ["Python and SQL job", 4, ["Python", "SQL"]],
-      ["SQL volunteer", 3, ["SQL", "Leadership"]],
-      ["Python intern", 3, ["Python", "Job Searching"]],
-      ["Generic intern", 2, ["Job Searching", "Leadership"]]
+    "skills": [
+     "Python",
+     "SQL",
+     "Data Analysis"
+    ]
+   },
+   "answers": {
+    "current_location": "Brooklyn, New York, USA"
+   }
+  },
+  "experienced": {
+   "tags": {
+    "career_stage": [
+     "Experienced (5+ yrs)"
     ],
-    "project_tags_only": []
+    "skills": [
+     "Python",
+     "SQL"
+    ],
+    "interests": [
+     "Job Searching",
+     "Leadership"
+    ]
+   }
+  },
+  "no_stage": {
+   "tags": {
+    "skills": [
+     "Python",
+     "SQL"
+    ],
+    "interests": [
+     "Job Searching",
+     "Leadership"
+    ]
+   }
+  },
+  "project_tags_only": {
+   "tags": {
+    "career_stage": [
+     "Student"
+    ],
+    "project_built_with": [
+     "Python"
+    ]
+   }
+  },
+  "ghana_student_checkboxes": {
+   "tags": {
+    "career_stage": [
+     "Student"
+    ],
+    "interests": [],
+    "skills": [],
+    "industry": []
+   },
+   "answers": {
+    "current_location": "Accra, Ghana",
+    "expertise_areas": [
+     "Healthcare",
+     "Education",
+     "Tech & Society"
+    ],
+    "topic_familiarity": {
+     "AI & Machine Learning (research, applications, ethics)": [
+      "Deeply experienced - I work in this area professionally"
+     ],
+     "Leadership": "Emerging interest - I'm learning/transitioning into this area"
+    },
+    "opportunities": [
+     "Jobs",
+     "Mentoring",
+     "Speaking"
+    ]
+   }
+  },
+  "chicago_volunteer": {
+   "tags": {
+    "career_stage": [
+     "Experienced (5+ yrs)"
+    ],
+    "skills": [
+     "SQL"
+    ]
+   },
+   "answers": {
+    "current_location": "Chicago, IL, USA",
+    "expertise_areas": [
+     "Healthcare"
+    ],
+    "opportunities": [
+     "Volunteering"
+    ]
+   }
   }
+ },
+ "opportunities": [
+  {
+   "title": "Intern A",
+   "type": "internship",
+   "source": "simplify",
+   "tags": [
+    "Python",
+    "SQL"
+   ],
+   "created_days_ago": 1,
+   "posted_days_ago": 6,
+   "deadline_in_days": null,
+   "location": "Los Angeles, CA",
+   "remote": false
+  },
+  {
+   "title": "Intern B",
+   "type": "internship",
+   "source": "simplify",
+   "tags": [
+    "Python",
+    "SQL"
+   ],
+   "created_days_ago": 2,
+   "posted_days_ago": 7,
+   "deadline_in_days": null,
+   "location": "Los Angeles, CA",
+   "remote": false
+  },
+  {
+   "title": "Intern C",
+   "type": "internship",
+   "source": "simplify",
+   "tags": [
+    "Python",
+    "SQL"
+   ],
+   "created_days_ago": 3,
+   "posted_days_ago": 8,
+   "deadline_in_days": null,
+   "location": "Los Angeles, CA",
+   "remote": false
+  },
+  {
+   "title": "Python intern",
+   "type": "internship",
+   "source": "simplify",
+   "tags": [
+    "Job Searching",
+    "Python"
+   ],
+   "created_days_ago": 4,
+   "posted_days_ago": 3,
+   "deadline_in_days": null,
+   "location": "San Francisco, CA",
+   "remote": false
+  },
+  {
+   "title": "Generic intern",
+   "type": "internship",
+   "source": "simplify",
+   "tags": [
+    "Job Searching",
+    "Leadership"
+   ],
+   "created_days_ago": 5,
+   "posted_days_ago": 5,
+   "deadline_in_days": null,
+   "location": "Remote in USA",
+   "remote": true
+  },
+  {
+   "title": "Leadership only",
+   "type": "volunteer",
+   "source": "americorps",
+   "tags": [
+    "Leadership"
+   ],
+   "created_days_ago": 6,
+   "posted_days_ago": null,
+   "deadline_in_days": null,
+   "location": null,
+   "remote": false
+  },
+  {
+   "title": "SQL volunteer",
+   "type": "volunteer",
+   "source": "americorps",
+   "tags": [
+    "Leadership",
+    "SQL"
+   ],
+   "created_days_ago": 7,
+   "posted_days_ago": null,
+   "deadline_in_days": 30,
+   "location": "Austin, TX",
+   "remote": false
+  },
+  {
+   "title": "Python and SQL job",
+   "type": "job",
+   "source": "usajobs",
+   "tags": [
+    "Python",
+    "SQL"
+   ],
+   "created_days_ago": 8,
+   "posted_days_ago": null,
+   "deadline_in_days": 200,
+   "location": "Washington, DC",
+   "remote": false
+  },
+  {
+   "title": "Expired intern",
+   "type": "internship",
+   "source": "simplify",
+   "tags": [
+    "Python",
+    "SQL"
+   ],
+   "created_days_ago": 9,
+   "posted_days_ago": 2,
+   "deadline_in_days": null,
+   "location": null,
+   "remote": false,
+   "status": "expired"
+  },
+  {
+   "title": "Past deadline",
+   "type": "job",
+   "source": "usajobs",
+   "tags": [
+    "Python",
+    "SQL"
+   ],
+   "created_days_ago": 10,
+   "posted_days_ago": null,
+   "deadline_in_days": -10,
+   "location": null,
+   "remote": false
+  },
+  {
+   "title": "Old Python intern",
+   "type": "internship",
+   "source": "simplify",
+   "tags": [
+    "Python",
+    "SQL"
+   ],
+   "created_days_ago": 11,
+   "posted_days_ago": 45,
+   "deadline_in_days": null,
+   "location": "Seattle, WA",
+   "remote": false
+  },
+  {
+   "title": "Old job, no posting date",
+   "type": "job",
+   "source": "simplify_readme",
+   "tags": [
+    "Python",
+    "SQL"
+   ],
+   "created_days_ago": 40,
+   "posted_days_ago": null,
+   "deadline_in_days": null,
+   "location": null,
+   "remote": false
+  },
+  {
+   "title": "Senior Python Engineer",
+   "type": "job",
+   "source": "simplify",
+   "tags": [
+    "Python",
+    "SQL"
+   ],
+   "created_days_ago": 12,
+   "posted_days_ago": 2,
+   "deadline_in_days": null,
+   "location": "Chicago, IL",
+   "remote": false
+  },
+  {
+   "title": "New Grad Data Analyst",
+   "type": "job",
+   "source": "simplify",
+   "tags": [
+    "Python",
+    "SQL",
+    "Data Analysis"
+   ],
+   "created_days_ago": 13,
+   "posted_days_ago": 4,
+   "deadline_in_days": null,
+   "location": "New York, NY",
+   "remote": false
+  },
+  {
+   "title": "Healthcare volunteer",
+   "type": "volunteer",
+   "source": "americorps",
+   "tags": [
+    "Healthcare",
+    "Community Building"
+   ],
+   "created_days_ago": 14,
+   "posted_days_ago": null,
+   "deadline_in_days": 40,
+   "location": "Chicago, IL",
+   "remote": false
+  },
+  {
+   "title": "Toronto data intern",
+   "type": "internship",
+   "source": "simplify",
+   "tags": [
+    "Python",
+    "SQL"
+   ],
+   "created_days_ago": 15,
+   "posted_days_ago": 1,
+   "deadline_in_days": null,
+   "location": "Toronto, ON, Canada",
+   "remote": false
+  },
+  {
+   "title": "Remote ML role",
+   "type": "job",
+   "source": "simplify",
+   "tags": [
+    "AI/Machine Learning",
+    "Python"
+   ],
+   "created_days_ago": 16,
+   "posted_days_ago": 2,
+   "deadline_in_days": null,
+   "location": "Remote",
+   "remote": true
+  },
+  {
+   "title": "Health Data Associate",
+   "type": "job",
+   "source": "global_board",
+   "tags": [
+    "Healthcare",
+    "Data Analysis"
+   ],
+   "created_days_ago": 17,
+   "posted_days_ago": 3,
+   "deadline_in_days": null,
+   "location": "Accra, Ghana",
+   "remote": false
+  },
+  {
+   "title": "Mentorship program",
+   "type": "mentorship",
+   "source": "mentor_board",
+   "tags": [
+    "Mentorship",
+    "Healthcare"
+   ],
+   "created_days_ago": 18,
+   "posted_days_ago": null,
+   "deadline_in_days": null,
+   "location": null,
+   "remote": false
+  },
+  {
+   "title": "Lead Volunteer",
+   "type": "volunteer",
+   "source": "americorps",
+   "tags": [
+    "SQL"
+   ],
+   "created_days_ago": 19,
+   "posted_days_ago": null,
+   "deadline_in_days": 20,
+   "location": "Denver, CO",
+   "remote": false
+  }
+ ],
+ "expected": {
+  "student": [
+   [
+    "Intern A",
+    5,
+    [
+     "Python",
+     "SQL"
+    ]
+   ],
+   [
+    "Intern B",
+    5,
+    [
+     "Python",
+     "SQL"
+    ]
+   ],
+   [
+    "Intern C",
+    5,
+    [
+     "Python",
+     "SQL"
+    ]
+   ],
+   [
+    "Python and SQL job",
+    4,
+    [
+     "Python",
+     "SQL"
+    ]
+   ],
+   [
+    "New Grad Data Analyst",
+    4,
+    [
+     "Python",
+     "SQL"
+    ]
+   ],
+   [
+    "SQL volunteer",
+    3,
+    [
+     "SQL",
+     "Leadership"
+    ]
+   ],
+   [
+    "Lead Volunteer",
+    2,
+    [
+     "SQL"
+    ]
+   ],
+   [
+    "Remote ML role",
+    2,
+    [
+     "Python"
+    ]
+   ],
+   [
+    "Python intern",
+    4,
+    [
+     "Python",
+     "Job Searching"
+    ]
+   ],
+   [
+    "Generic intern",
+    2,
+    [
+     "Job Searching",
+     "Leadership"
+    ]
+   ]
+  ],
+  "working_student": [
+   [
+    "Python and SQL job",
+    4,
+    [
+     "Python",
+     "SQL"
+    ]
+   ],
+   [
+    "Intern A",
+    4,
+    [
+     "Python",
+     "SQL"
+    ]
+   ],
+   [
+    "Intern B",
+    4,
+    [
+     "Python",
+     "SQL"
+    ]
+   ],
+   [
+    "Intern C",
+    4,
+    [
+     "Python",
+     "SQL"
+    ]
+   ],
+   [
+    "New Grad Data Analyst",
+    4,
+    [
+     "Python",
+     "SQL"
+    ]
+   ],
+   [
+    "SQL volunteer",
+    3,
+    [
+     "SQL",
+     "Leadership"
+    ]
+   ],
+   [
+    "Lead Volunteer",
+    2,
+    [
+     "SQL"
+    ]
+   ],
+   [
+    "Remote ML role",
+    2,
+    [
+     "Python"
+    ]
+   ],
+   [
+    "Toronto data intern",
+    4,
+    [
+     "Python",
+     "SQL"
+    ]
+   ],
+   [
+    "Python intern",
+    3,
+    [
+     "Python",
+     "Job Searching"
+    ]
+   ]
+  ],
+  "early_career": [
+   [
+    "New Grad Data Analyst",
+    7,
+    [
+     "Data Analysis",
+     "Python",
+     "SQL"
+    ]
+   ],
+   [
+    "Python and SQL job",
+    4,
+    [
+     "Python",
+     "SQL"
+    ]
+   ],
+   [
+    "Lead Volunteer",
+    2,
+    [
+     "SQL"
+    ]
+   ],
+   [
+    "Remote ML role",
+    2,
+    [
+     "Python"
+    ]
+   ],
+   [
+    "SQL volunteer",
+    2,
+    [
+     "SQL"
+    ]
+   ]
+  ],
+  "experienced": [
+   [
+    "Python and SQL job",
+    4,
+    [
+     "Python",
+     "SQL"
+    ]
+   ],
+   [
+    "Senior Python Engineer",
+    4,
+    [
+     "Python",
+     "SQL"
+    ]
+   ],
+   [
+    "SQL volunteer",
+    3,
+    [
+     "SQL",
+     "Leadership"
+    ]
+   ],
+   [
+    "Lead Volunteer",
+    2,
+    [
+     "SQL"
+    ]
+   ],
+   [
+    "Remote ML role",
+    2,
+    [
+     "Python"
+    ]
+   ]
+  ],
+  "no_stage": [
+   [
+    "Python and SQL job",
+    4,
+    [
+     "Python",
+     "SQL"
+    ]
+   ],
+   [
+    "Intern A",
+    4,
+    [
+     "Python",
+     "SQL"
+    ]
+   ],
+   [
+    "Intern B",
+    4,
+    [
+     "Python",
+     "SQL"
+    ]
+   ],
+   [
+    "Intern C",
+    4,
+    [
+     "Python",
+     "SQL"
+    ]
+   ],
+   [
+    "New Grad Data Analyst",
+    4,
+    [
+     "Python",
+     "SQL"
+    ]
+   ],
+   [
+    "SQL volunteer",
+    3,
+    [
+     "SQL",
+     "Leadership"
+    ]
+   ],
+   [
+    "Lead Volunteer",
+    2,
+    [
+     "SQL"
+    ]
+   ],
+   [
+    "Remote ML role",
+    2,
+    [
+     "Python"
+    ]
+   ],
+   [
+    "Toronto data intern",
+    4,
+    [
+     "Python",
+     "SQL"
+    ]
+   ],
+   [
+    "Python intern",
+    3,
+    [
+     "Python",
+     "Job Searching"
+    ]
+   ]
+  ],
+  "project_tags_only": [],
+  "ghana_student_checkboxes": [
+   [
+    "Mentorship program",
+    3,
+    [
+     "Healthcare",
+     "Mentorship"
+    ]
+   ],
+   [
+    "Remote ML role",
+    2,
+    [
+     "AI/Machine Learning"
+    ]
+   ],
+   [
+    "Health Data Associate",
+    2,
+    [
+     "Healthcare"
+    ]
+   ]
+  ],
+  "chicago_volunteer": [
+   [
+    "Healthcare volunteer",
+    3,
+    [
+     "Healthcare"
+    ]
+   ],
+   [
+    "Lead Volunteer",
+    2,
+    [
+     "SQL"
+    ]
+   ],
+   [
+    "SQL volunteer",
+    2,
+    [
+     "SQL"
+    ]
+   ]
+  ]
+ }
 }

@@ -1,0 +1,349 @@
+{
+  "_note": "Matching rules shared by alumni_tagger/matching.py (Python) and sql/017_matching_v3.sql (Supabase). After editing, run: python3 -m alumni_tagger.matching --write-sql  and re-run the SQL file in Supabase. tests/test_matching.py fails if the two drift.",
+  "version": 3,
+  "limit": 5,
+  "min_score": 2,
+  "max_job_age_days": 30,
+  "max_per_type": 3,
+  "generic_tags": [
+    "Career Development",
+    "Cross-Cultural Communication",
+    "Facilitation",
+    "Job Searching",
+    "Leadership",
+    "Mentorship",
+    "Networking",
+    "Organization",
+    "Problem Solving",
+    "Public Speaking",
+    "Teamwork/Collaboration",
+    "Technical Communication",
+    "Time Management",
+    "Writing/Content Creation"
+  ],
+  "tag_categories": [
+    "interests",
+    "skills",
+    "industry"
+  ],
+  "form_tags": {
+    "expertise_areas": {
+      "Agriculture & Food Systems": [
+        "AgTech"
+      ],
+      "Arts & Culture": [
+        "Arts & Culture"
+      ],
+      "Communications & Media": [
+        "Media",
+        "Media Tech"
+      ],
+      "Education": [
+        "EdTech"
+      ],
+      "Environment/Sustainability": [
+        "Climate Tech",
+        "Climate/Energy",
+        "Environmental Advocacy"
+      ],
+      "Finance": [
+        "Finance",
+        "FinTech"
+      ],
+      "Healthcare": [
+        "Healthcare",
+        "HealthTech"
+      ],
+      "Legal & Justice": [
+        "Law"
+      ],
+      "Manufacturing & Industry": [
+        "Hardware/Robotics"
+      ],
+      "Policy": [
+        "Policy/Government"
+      ],
+      "Research & Discovery": [
+        "Research & Innovation",
+        "Academia/Research"
+      ],
+      "Safety & Privacy": [
+        "Cybersecurity",
+        "Digital Rights & Privacy"
+      ],
+      "Tech & Society": [
+        "Tech Democratization/Access"
+      ]
+    },
+    "topic_familiarity": {
+      "AI & Machine Learning (research, applications, ethics)": [
+        "AI/Machine Learning"
+      ],
+      "Career Transitions (academic -> industry, IC -> management, etc.)": [
+        "Career Transitions"
+      ],
+      "Community Building": [
+        "Community Building"
+      ],
+      "Developer Relations & Technical Communication": [
+        "Technical Communication"
+      ],
+      "Engineering": [
+        "Software Engineering"
+      ],
+      "Entrepreneurship & Startups": [
+        "Entrepreneurship/Startups",
+        "Startup"
+      ],
+      "Leadership": [
+        "Leadership"
+      ],
+      "Mobile Development": [
+        "Mobile Development",
+        "Mobile/App Development"
+      ],
+      "Tech & Society (healthcare, environment, etc.)": [
+        "Tech Democratization/Access"
+      ],
+      "Tech Democratization": [
+        "Tech Democratization/Access"
+      ]
+    },
+    "familiarity_levels": [
+      "Deeply experienced",
+      "Moderately experienced"
+    ],
+    "opportunities": {
+      "Volunteering": [
+        "Volunteering"
+      ],
+      "Mentoring": [
+        "Mentorship"
+      ]
+    }
+  },
+  "wanted_types": {
+    "Jobs": [
+      "job"
+    ],
+    "Internships": [
+      "internship"
+    ],
+    "Volunteering": [
+      "volunteer"
+    ],
+    "Mentoring": [
+      "mentorship"
+    ],
+    "Events": [
+      "event",
+      "workshop"
+    ],
+    "Speaking": [
+      "event"
+    ]
+  },
+  "levels": {
+    "_note": "Only jobs and internships have a level. Patterns are case-insensitive regular expressions matched against the title; the first that matches wins.",
+    "patterns": [
+      [
+        "intern",
+        "\\m(intern|interns|internship|co-?op)\\M"
+      ],
+      [
+        "senior",
+        "\\m(senior|sr|staff|principal|lead|manager|director|head|vp|vice president|chief)\\M"
+      ],
+      [
+        "entry",
+        "\\m(new grad|new graduate|graduate|entry[- ]level|junior|jr|associate|early career|apprentice|apprenticeship|trainee|fellow|fellowship)\\M"
+      ]
+    ],
+    "by_type": {
+      "internship": "intern"
+    },
+    "allowed": {
+      "Student": [
+        "intern",
+        "entry",
+        "any"
+      ],
+      "Student + Working": [
+        "intern",
+        "entry",
+        "any"
+      ],
+      "Early Career (0-4 yrs)": [
+        "entry",
+        "any"
+      ],
+      "Experienced (5+ yrs)": [
+        "any",
+        "senior"
+      ],
+      "Founder": [
+        "any",
+        "senior"
+      ],
+      "": [
+        "intern",
+        "entry",
+        "any"
+      ]
+    }
+  },
+  "location": {
+    "_note": "Alumni outside the US only get listings in their own country, or remote listings that aren't limited to the US. US-only sources never go to them.",
+    "us_only_sources": [
+      "usajobs",
+      "americorps",
+      "pathways_to_science"
+    ],
+    "us_markers": "\\m(usa|u\\.s\\.a?\\.?|united states|america)\\M",
+    "us_only_remote": "remote[^;]*\\m(us|usa|united states)\\M",
+    "us_states": {
+      "AL": "Alabama",
+      "AK": "Alaska",
+      "AZ": "Arizona",
+      "AR": "Arkansas",
+      "CA": "California",
+      "CO": "Colorado",
+      "CT": "Connecticut",
+      "DE": "Delaware",
+      "DC": "District of Columbia",
+      "FL": "Florida",
+      "GA": "Georgia",
+      "HI": "Hawaii",
+      "ID": "Idaho",
+      "IL": "Illinois",
+      "IN": "Indiana",
+      "IA": "Iowa",
+      "KS": "Kansas",
+      "KY": "Kentucky",
+      "LA": "Louisiana",
+      "ME": "Maine",
+      "MD": "Maryland",
+      "MA": "Massachusetts",
+      "MI": "Michigan",
+      "MN": "Minnesota",
+      "MS": "Mississippi",
+      "MO": "Missouri",
+      "MT": "Montana",
+      "NE": "Nebraska",
+      "NV": "Nevada",
+      "NH": "New Hampshire",
+      "NJ": "New Jersey",
+      "NM": "New Mexico",
+      "NY": "New York",
+      "NC": "North Carolina",
+      "ND": "North Dakota",
+      "OH": "Ohio",
+      "OK": "Oklahoma",
+      "OR": "Oregon",
+      "PA": "Pennsylvania",
+      "PR": "Puerto Rico",
+      "RI": "Rhode Island",
+      "SC": "South Carolina",
+      "SD": "South Dakota",
+      "TN": "Tennessee",
+      "TX": "Texas",
+      "UT": "Utah",
+      "VT": "Vermont",
+      "VA": "Virginia",
+      "WA": "Washington",
+      "WV": "West Virginia",
+      "WI": "Wisconsin",
+      "WY": "Wyoming"
+    },
+    "country_aliases": {
+      "uk": "united kingdom",
+      "england": "united kingdom",
+      "scotland": "united kingdom",
+      "wales": "united kingdom",
+      "great britain": "united kingdom",
+      "uae": "united arab emirates",
+      "the netherlands": "netherlands",
+      "holland": "netherlands",
+      "south korea": "korea",
+      "republic of korea": "korea",
+      "drc": "congo"
+    },
+    "countries": [
+      "canada",
+      "mexico",
+      "united kingdom",
+      "ireland",
+      "germany",
+      "france",
+      "spain",
+      "portugal",
+      "italy",
+      "netherlands",
+      "belgium",
+      "switzerland",
+      "austria",
+      "sweden",
+      "norway",
+      "denmark",
+      "finland",
+      "poland",
+      "czech republic",
+      "romania",
+      "ukraine",
+      "turkey",
+      "israel",
+      "united arab emirates",
+      "saudi arabia",
+      "egypt",
+      "morocco",
+      "nigeria",
+      "ghana",
+      "kenya",
+      "ethiopia",
+      "uganda",
+      "tanzania",
+      "rwanda",
+      "south africa",
+      "zimbabwe",
+      "zambia",
+      "cameroon",
+      "senegal",
+      "congo",
+      "india",
+      "pakistan",
+      "bangladesh",
+      "sri lanka",
+      "nepal",
+      "china",
+      "hong kong",
+      "taiwan",
+      "japan",
+      "korea",
+      "singapore",
+      "malaysia",
+      "indonesia",
+      "philippines",
+      "vietnam",
+      "thailand",
+      "australia",
+      "new zealand",
+      "brazil",
+      "argentina",
+      "chile",
+      "colombia",
+      "peru",
+      "bolivia",
+      "ecuador",
+      "uzbekistan",
+      "kazakhstan",
+      "kyrgyzstan",
+      "armenia",
+      "palestine",
+      "lebanon",
+      "jordan",
+      "tunisia",
+      "algeria"
+    ],
+    "local_bonus": 1
+  }
+}

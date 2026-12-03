@@ -32,6 +32,7 @@ class IntakeTests(unittest.TestCase):
         self.mail = FakeMailer()
 
     def run_job(self, mode='send', **kw):
+        kw.setdefault('link_checker', lambda url: 'ok')
         return job.run(ID, mode, db=self.db, mailer=self.mail, **kw)
 
     def test_preview_never_sends_or_reserves(self):

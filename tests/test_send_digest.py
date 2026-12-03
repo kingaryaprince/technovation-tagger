@@ -98,6 +98,7 @@ class RunTests(unittest.TestCase):
                 mock.patch.object(sd, 'inbox_unsubscribes', return_value=set()), \
                 mock.patch.object(sd, 'json_request') as req, \
                 mock.patch('builtins.print'):
+            kw.setdefault('check_links', False)
             sd.run(today=TODAY, now=NOW, db=self.db, mailer=mailer, pairs=self.pairs, **kw)
         digest.UNSUBSCRIBE_EMAIL = ''
         return mailer, req
@@ -122,7 +123,7 @@ class RunTests(unittest.TestCase):
     def test_sending_needs_gmail_settings(self):
         with mock.patch.object(sd, 'settings', return_value={}), mock.patch('builtins.print'):
             with self.assertRaises(ValueError):
-                sd.run(send=True, db=self.db, mailer=FakeMailer(), pairs=self.pairs)
+                sd.run(send=True, db=self.db, mailer=FakeMailer(), pairs=self.pairs, check_links=False)
 
 
 class InboxTests(unittest.TestCase):

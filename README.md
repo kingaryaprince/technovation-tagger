@@ -404,25 +404,45 @@ accept applications until a far-off year (some say 4046) are saved as rolling, w
 
 ### How alumni are matched to opportunities
 
-`top_opportunities_for_alum(alum_id)` picks each digest's opportunities. It was first defined
-in `sql/012_top_opportunities.sql`; `sql/014_better_matching.sql` replaces it (run it once in
-the SQL editor). `rank()` in `digest.py` is the Python copy, used for `--sample`.
+`top_opportunities_for_alum(alum_id)` picks each digest's opportunities. The current version is
+`sql/017_matching_v3.sql` (run the whole file once in the SQL editor; it replaces 012 and 014).
+All the rules live in **`data/matching_rules.json`**; `alumni_tagger/matching.py` is the Python
+copy, and the SQL file is generated from the same rules, so the two can't drift apart.
 
-- **Score:** each interests, skills or industry tag the alum and the opportunity share scores
-  2 points, or 1 if it's generic: soft-skill and career labels that fit almost any listing
-  (`GENERIC_TAGS` in `digest.py`: Teamwork/Collaboration, Leadership, Writing/Content Creation,
-  Job Searching...). A match needs at least 2 points: one specific tag, or two generic ones.
-- **Internships** only go to alumni whose `career_stage` is Student or Student + Working (or
-  not recorded yet).
-- Expired listings and passed deadlines are skipped; listings with no deadline (like Simplify
-  internships) count as open. Higher scores come first; within the same score, sources take
-  turns so one board can't fill a whole digest. "Why we picked it" lists specific tags first.
+- **Tags:** the alum's AI tags (interests, skills, industry) **plus tags read straight from
+  checkbox answers**: expertise areas (Healthcare → Healthcare, HealthTech...), topics they're
+  deeply or moderately experienced in (Engineering → Software Engineering...), and the kinds of
+  opportunities they want (Volunteering, Mentoring). Each shared tag scores 2, or 1 if it's
+  generic (Teamwork/Collaboration, Leadership, Job Searching...). A match needs 2 points.
+- **Fresh:** expired listings and passed deadlines are skipped. **Jobs and internships must be
+  posted in the last 30 days** (or, with no posting date, have a future deadline or have been
+  imported in the last 30 days).
+- **Career level:** jobs and internships get a level from the type and title: intern
+  (internships, co-ops), senior (Senior, Staff, Lead, Manager, Director...), entry (New Grad,
+  Junior, Associate, Fellow...) or any. Students get intern/entry/any; early career entry/any;
+  experienced alumni and founders any/senior; no career stage yet intern/entry/any.
+- **Location** (from "current location" on the form): alumni outside the US only get listings
+  in their own country, remote listings not limited to the US, or listings with no location.
+  USAJOBS, AmeriCorps and Pathways are US-only and never go to them. US alumni don't get
+  listings that are only abroad, and listings in their city or state get 1 extra point.
+- **What they asked for:** if they ticked kinds of opportunities (Jobs, Internships,
+  Volunteering, Mentoring, Events, Speaking) and some matches are of those kinds, only those
+  are sent.
+- **Variety:** at most 3 of one type in a digest while other types are available; equal scores
+  take turns between sources. "Why we picked it" lists specific tags first.
+- **Links:** right before a digest is built, each match's link is opened; gone jobs are
+  skipped (and, when really sending, expired) and the next match takes their place. The
+  **Check opportunity links** workflow sweeps every open listing on Sundays
+  (`python3 -m alumni_tagger.links --dry-run` to try it locally).
 
-To change the generic list or the student-only rule, edit both `digest.py` and
-`sql/014_better_matching.sql`, then run the SQL again. `tests/matching_cases.json` holds
-cases both must agree on: `python3 -m unittest tests.test_matching` checks the Python, and
-`node tests/test_matching_sql.cjs` (after `npm install --no-save @electric-sql/pglite`)
-checks the SQL.
+To change a rule, edit `data/matching_rules.json`, run
+`python3 -m alumni_tagger.matching --write-sql`, and run `sql/017_matching_v3.sql` again in
+Supabase. `tests/matching_cases.json` holds cases both must agree on:
+`python3 -m unittest tests.test_matching` checks the Python (and that the SQL file is up to
+date), and `node tests/test_matching_sql.cjs` (after `npm install --no-save
+@electric-sql/pglite`) runs the SQL on the same cases. After changing a rule on purpose,
+`PYTHONPATH=. python3 tests/test_matching.py --update` rewrites the expected results; check
+the diff by eye.
 
 ### Send the digest emails
 
