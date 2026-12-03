@@ -34,7 +34,7 @@ from email import message_from_bytes
 from email.utils import parseaddr
 from urllib import parse
 
-from . import digest
+from . import digest, links
 from .clients import ServiceError, SupabaseClient, json_request, require, settings
 
 SMTP_HOST, SMTP_PORT = 'smtp.gmail.com', 465
@@ -176,8 +176,22 @@ class Mailer:
 
 # ---------- run ----------
 
+def live_links(db, plans, expire, checker=None):
+    """Drop matches whose link is gone (expiring them when `expire`), keeping TOP_N live ones."""
+    cache, out = {}, []
+    for alum, opps, why in plans:
+        if not why:
+            kwargs = {'checker': checker} if checker else {}
+            opps = links.keep_live(db, opps, digest.TOP_N, expire=expire, cache=cache, **kwargs)
+            if not opps:
+                why = 'every matching link is gone'
+        out.append((alum, opps, why))
+    return out
+
+
 def run(send=False, test_to=None, only=None, max_emails=DEFAULT_MAX, min_days=DEFAULT_MIN_DAYS,
-        check_inbox=True, today=None, now=None, db=None, mailer=None, pairs=None):
+        check_inbox=True, today=None, now=None, db=None, mailer=None, pairs=None,
+        check_links=True):
     today = today or date.today()
     now = now or datetime.now(timezone.utc)
     config = settings()
@@ -199,6 +213,9 @@ def run(send=False, test_to=None, only=None, max_emails=DEFAULT_MAX, min_days=DE
     pairs = pairs if pairs is not None else digest.load_supabase()
     deliveries = load_deliveries(db, {a['id'] for a, _ in pairs if a.get('id')})
     plans = plan(pairs, unsubscribed, deliveries, now, min_days, set(only) if only else None)
+    if check_links:
+        plans = live_links(db, plans, expire=send and not test_to)
+    plans = [(a, o[:digest.TOP_N], why) for a, o, why in plans]
     due = [(a, o) for a, o, why in plans if not why][:max_emails]
 
     for alum, opps, why in plans:
@@ -243,6 +260,8 @@ def main():
     parser.add_argument('--min-days', type=int, default=DEFAULT_MIN_DAYS,
                         help='Skip alumni who got a digest this many days ago or less (default 13)')
     parser.add_argument('--no-inbox', action='store_true', help="Don't check the inbox for unsubscribes")
+    parser.add_argument('--no-link-check', action='store_true',
+                        help="Don't open each opportunity link before sending")
     args = parser.parse_args()
     try:
         if args.send and args.test_to:
@@ -250,7 +269,8 @@ def main():
         if not 1 <= args.max <= 500:
             raise ValueError('--max must be 1-500 (Gmail allows about 500 emails a day)')
         raise SystemExit(run(args.send, clean_emails(args.test_to), clean_emails(args.only) or None,
-                             args.max, args.min_days, not args.no_inbox))
+                             args.max, args.min_days, not args.no_inbox,
+                             check_links=not args.no_link_check))
     except (ServiceError, ValueError) as exc:
         raise SystemExit(f'Stopped: {exc}')
     except smtplib.SMTPAuthenticationError:

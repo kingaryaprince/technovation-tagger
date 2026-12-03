@@ -1,0 +1,638 @@
+-- Matching v3: replaces top_opportunities_for_alum from sql/014_better_matching.sql.
+-- GENERATED from data/matching_rules.json by `python3 -m alumni_tagger.matching --write-sql`.
+-- Edit the rules file (or sql/templates/matching_v3.sql), regenerate, then run this whole file
+-- once in the Supabase SQL editor. Safe to re-run. alumni_tagger/matching.py is the Python copy;
+-- tests/test_matching_sql.cjs runs both on tests/matching_cases.json so they stay identical.
+--
+-- What changed from 014 (alumni feedback, Dec 2026):
+--   * Jobs and internships must be fresh: posted in the last 30 days (or, with no posting date,
+--     a future deadline or imported in the last 30 days).
+--   * More of the intake form counts: expertise areas, topics they're deeply or moderately
+--     experienced in, and the kinds of opportunities they want add tags, with no AI needed.
+--   * Career level: jobs and internships get a level (intern, entry, senior, any) from the type
+--     and title, and only levels that fit the alum's career stage are sent.
+--   * Location: alumni outside the US only get listings in their own country or remote ones not
+--     limited to the US; US-only programs never go to them. Listings near US alumni rank higher.
+--   * Kinds they asked for: if some matches are of the kinds they ticked, only those are sent.
+--   * Variety: at most 3 of one type while other types are available.
+--   * Returns location, remote, date_posted and source too, so the email can show where it is.
+
+alter table public.opportunities add column if not exists link_status text;
+alter table public.opportunities add column if not exists link_checked_at timestamptz;
+
+create or replace function public.matching_rules() returns jsonb
+language sql immutable as $fn$
+  select $rules${
+ "_note": "Matching rules shared by alumni_tagger/matching.py (Python) and sql/017_matching_v3.sql (Supabase). After editing, run: python3 -m alumni_tagger.matching --write-sql  and re-run the SQL file in Supabase. tests/test_matching.py fails if the two drift.",
+ "version": 3,
+ "limit": 5,
+ "min_score": 2,
+ "max_job_age_days": 30,
+ "max_per_type": 3,
+ "generic_tags": [
+  "Career Development",
+  "Cross-Cultural Communication",
+  "Facilitation",
+  "Job Searching",
+  "Leadership",
+  "Mentorship",
+  "Networking",
+  "Organization",
+  "Problem Solving",
+  "Public Speaking",
+  "Teamwork/Collaboration",
+  "Technical Communication",
+  "Time Management",
+  "Writing/Content Creation"
+ ],
+ "tag_categories": [
+  "interests",
+  "skills",
+  "industry"
+ ],
+ "form_tags": {
+  "expertise_areas": {
+   "Agriculture & Food Systems": [
+    "AgTech"
+   ],
+   "Arts & Culture": [
+    "Arts & Culture"
+   ],
+   "Communications & Media": [
+    "Media",
+    "Media Tech"
+   ],
+   "Education": [
+    "EdTech"
+   ],
+   "Environment/Sustainability": [
+    "Climate Tech",
+    "Climate/Energy",
+    "Environmental Advocacy"
+   ],
+   "Finance": [
+    "Finance",
+    "FinTech"
+   ],
+   "Healthcare": [
+    "Healthcare",
+    "HealthTech"
+   ],
+   "Legal & Justice": [
+    "Law"
+   ],
+   "Manufacturing & Industry": [
+    "Hardware/Robotics"
+   ],
+   "Policy": [
+    "Policy/Government"
+   ],
+   "Research & Discovery": [
+    "Research & Innovation",
+    "Academia/Research"
+   ],
+   "Safety & Privacy": [
+    "Cybersecurity",
+    "Digital Rights & Privacy"
+   ],
+   "Tech & Society": [
+    "Tech Democratization/Access"
+   ]
+  },
+  "topic_familiarity": {
+   "AI & Machine Learning (research, applications, ethics)": [
+    "AI/Machine Learning"
+   ],
+   "Career Transitions (academic -> industry, IC -> management, etc.)": [
+    "Career Transitions"
+   ],
+   "Community Building": [
+    "Community Building"
+   ],
+   "Developer Relations & Technical Communication": [
+    "Technical Communication"
+   ],
+   "Engineering": [
+    "Software Engineering"
+   ],
+   "Entrepreneurship & Startups": [
+    "Entrepreneurship/Startups",
+    "Startup"
+   ],
+   "Leadership": [
+    "Leadership"
+   ],
+   "Mobile Development": [
+    "Mobile Development",
+    "Mobile/App Development"
+   ],
+   "Tech & Society (healthcare, environment, etc.)": [
+    "Tech Democratization/Access"
+   ],
+   "Tech Democratization": [
+    "Tech Democratization/Access"
+   ]
+  },
+  "familiarity_levels": [
+   "Deeply experienced",
+   "Moderately experienced"
+  ],
+  "opportunities": {
+   "Volunteering": [
+    "Volunteering"
+   ],
+   "Mentoring": [
+    "Mentorship"
+   ]
+  }
+ },
+ "wanted_types": {
+  "Jobs": [
+   "job"
+  ],
+  "Internships": [
+   "internship"
+  ],
+  "Volunteering": [
+   "volunteer"
+  ],
+  "Mentoring": [
+   "mentorship"
+  ],
+  "Events": [
+   "event",
+   "workshop"
+  ],
+  "Speaking": [
+   "event"
+  ]
+ },
+ "levels": {
+  "_note": "Only jobs and internships have a level. Patterns are case-insensitive regular expressions matched against the title; the first that matches wins.",
+  "patterns": [
+   [
+    "intern",
+    "\\m(intern|interns|internship|co-?op)\\M"
+   ],
+   [
+    "senior",
+    "\\m(senior|sr|staff|principal|lead|manager|director|head|vp|vice president|chief)\\M"
+   ],
+   [
+    "entry",
+    "\\m(new grad|new graduate|graduate|entry[- ]level|junior|jr|associate|early career|apprentice|apprenticeship|trainee|fellow|fellowship)\\M"
+   ]
+  ],
+  "by_type": {
+   "internship": "intern"
+  },
+  "allowed": {
+   "Student": [
+    "intern",
+    "entry",
+    "any"
+   ],
+   "Student + Working": [
+    "intern",
+    "entry",
+    "any"
+   ],
+   "Early Career (0-4 yrs)": [
+    "entry",
+    "any"
+   ],
+   "Experienced (5+ yrs)": [
+    "any",
+    "senior"
+   ],
+   "Founder": [
+    "any",
+    "senior"
+   ],
+   "": [
+    "intern",
+    "entry",
+    "any"
+   ]
+  }
+ },
+ "location": {
+  "_note": "Alumni outside the US only get listings in their own country, or remote listings that aren't limited to the US. US-only sources never go to them.",
+  "us_only_sources": [
+   "usajobs",
+   "americorps",
+   "pathways_to_science"
+  ],
+  "us_markers": "\\m(usa|u\\.s\\.a?\\.?|united states|america)\\M",
+  "us_only_remote": "remote[^;]*\\m(us|usa|united states)\\M",
+  "us_states": {
+   "AL": "Alabama",
+   "AK": "Alaska",
+   "AZ": "Arizona",
+   "AR": "Arkansas",
+   "CA": "California",
+   "CO": "Colorado",
+   "CT": "Connecticut",
+   "DE": "Delaware",
+   "DC": "District of Columbia",
+   "FL": "Florida",
+   "GA": "Georgia",
+   "HI": "Hawaii",
+   "ID": "Idaho",
+   "IL": "Illinois",
+   "IN": "Indiana",
+   "IA": "Iowa",
+   "KS": "Kansas",
+   "KY": "Kentucky",
+   "LA": "Louisiana",
+   "ME": "Maine",
+   "MD": "Maryland",
+   "MA": "Massachusetts",
+   "MI": "Michigan",
+   "MN": "Minnesota",
+   "MS": "Mississippi",
+   "MO": "Missouri",
+   "MT": "Montana",
+   "NE": "Nebraska",
+   "NV": "Nevada",
+   "NH": "New Hampshire",
+   "NJ": "New Jersey",
+   "NM": "New Mexico",
+   "NY": "New York",
+   "NC": "North Carolina",
+   "ND": "North Dakota",
+   "OH": "Ohio",
+   "OK": "Oklahoma",
+   "OR": "Oregon",
+   "PA": "Pennsylvania",
+   "PR": "Puerto Rico",
+   "RI": "Rhode Island",
+   "SC": "South Carolina",
+   "SD": "South Dakota",
+   "TN": "Tennessee",
+   "TX": "Texas",
+   "UT": "Utah",
+   "VT": "Vermont",
+   "VA": "Virginia",
+   "WA": "Washington",
+   "WV": "West Virginia",
+   "WI": "Wisconsin",
+   "WY": "Wyoming"
+  },
+  "country_aliases": {
+   "uk": "united kingdom",
+   "england": "united kingdom",
+   "scotland": "united kingdom",
+   "wales": "united kingdom",
+   "great britain": "united kingdom",
+   "uae": "united arab emirates",
+   "the netherlands": "netherlands",
+   "holland": "netherlands",
+   "south korea": "korea",
+   "republic of korea": "korea",
+   "drc": "congo"
+  },
+  "countries": [
+   "canada",
+   "mexico",
+   "united kingdom",
+   "ireland",
+   "germany",
+   "france",
+   "spain",
+   "portugal",
+   "italy",
+   "netherlands",
+   "belgium",
+   "switzerland",
+   "austria",
+   "sweden",
+   "norway",
+   "denmark",
+   "finland",
+   "poland",
+   "czech republic",
+   "romania",
+   "ukraine",
+   "turkey",
+   "israel",
+   "united arab emirates",
+   "saudi arabia",
+   "egypt",
+   "morocco",
+   "nigeria",
+   "ghana",
+   "kenya",
+   "ethiopia",
+   "uganda",
+   "tanzania",
+   "rwanda",
+   "south africa",
+   "zimbabwe",
+   "zambia",
+   "cameroon",
+   "senegal",
+   "congo",
+   "india",
+   "pakistan",
+   "bangladesh",
+   "sri lanka",
+   "nepal",
+   "china",
+   "hong kong",
+   "taiwan",
+   "japan",
+   "korea",
+   "singapore",
+   "malaysia",
+   "indonesia",
+   "philippines",
+   "vietnam",
+   "thailand",
+   "australia",
+   "new zealand",
+   "brazil",
+   "argentina",
+   "chile",
+   "colombia",
+   "peru",
+   "bolivia",
+   "ecuador",
+   "uzbekistan",
+   "kazakhstan",
+   "kyrgyzstan",
+   "armenia",
+   "palestine",
+   "lebanon",
+   "jordan",
+   "tunisia",
+   "algeria"
+  ],
+  "local_bonus": 1
+ }
+}$rules$::jsonb
+$fn$;
+
+-- Text values of a JSON string or array of strings (anything else: none).
+create or replace function public.match_as_list(value jsonb) returns setof text
+language sql immutable as $fn$
+  select v #>> '{}' from jsonb_array_elements(
+           case jsonb_typeof(value) when 'array' then value
+                                    when 'string' then jsonb_build_array(value)
+                                    else '[]'::jsonb end) v
+  where jsonb_typeof(v) = 'string'
+$fn$;
+
+-- Whole-word match of a literal word, like Python's re.search(r'\b' + re.escape(word) + r'\b').
+create or replace function public.match_has_word(haystack text, word text) returns boolean
+language sql immutable as $fn$
+  select coalesce(haystack, '') ~ ('\m' || regexp_replace(word, '([.^$*+?()\[\]{}|\\])', '\\\1', 'g') || '\M')
+$fn$;
+
+-- Tags read straight from checkbox answers (matching.form_tags).
+create or replace function public.match_form_tags(answers jsonb) returns text[]
+language sql immutable as $fn$
+  with r as (select public.matching_rules() -> 'form_tags' as f)
+  select coalesce(array_agg(distinct t), '{}') from (
+    select public.match_as_list(r.f -> 'expertise_areas' -> a) as t
+    from r, public.match_as_list(case when jsonb_typeof(answers) = 'object'
+                                      then answers -> 'expertise_areas' end) a
+    union all
+    select public.match_as_list(r.f -> 'topic_familiarity' -> e.key)
+    from r, jsonb_each(case when jsonb_typeof(answers -> 'topic_familiarity') = 'object'
+                            then answers -> 'topic_familiarity' else '{}'::jsonb end) e
+    where exists (select 1 from public.match_as_list(e.value) l,
+                         public.match_as_list(r.f -> 'familiarity_levels') lvl
+                  where starts_with(l, lvl))
+    union all
+    select public.match_as_list(r.f -> 'opportunities' -> k)
+    from r, public.match_as_list(case when jsonb_typeof(answers) = 'object'
+                                      then answers -> 'opportunities' end) k
+  ) found
+  where t is not null
+$fn$;
+
+-- Opportunity types for the kinds of opportunities the alum ticked (matching.wanted_types).
+create or replace function public.match_wanted_types(answers jsonb) returns text[]
+language sql immutable as $fn$
+  select coalesce(array_agg(distinct t), '{}')
+  from public.match_as_list(case when jsonb_typeof(answers) = 'object'
+                                 then answers -> 'opportunities' end) k,
+       public.match_as_list(public.matching_rules() -> 'wanted_types' -> k) t
+$fn$;
+
+-- (country, city, state) from free text such as 'San Diego, CA, USA' (matching.place).
+create or replace function public.match_place(location text, out country text, out city text,
+                                              out state text)
+language plpgsql immutable as $fn$
+declare
+  r jsonb := public.matching_rules() -> 'location';
+  segs text[];
+  s text;
+  nm text;
+begin
+  select coalesce(array_agg(btrim(x) order by ord), '{}') into segs
+  from unnest(string_to_array(coalesce(location, ''), ',')) with ordinality u(x, ord)
+  where btrim(x) <> '';
+  foreach s in array segs loop
+    if length(s) = 2 and (r -> 'us_states') ? upper(s) then
+      state := upper(s);
+      exit;
+    end if;
+    select k into nm from jsonb_each_text(r -> 'us_states') e(k, v) where lower(v) = lower(s) limit 1;
+    if nm is not null then
+      state := nm;
+      exit;
+    end if;
+  end loop;
+  if cardinality(segs) = 0 then
+    country := null;
+  elsif state is not null or lower(coalesce(location, '')) ~ (r ->> 'us_markers') then
+    country := 'us';
+  else
+    for i in reverse cardinality(segs)..1 loop
+      nm := coalesce(r -> 'country_aliases' ->> lower(segs[i]), lower(segs[i]));
+      if (r -> 'countries') ? nm then
+        country := nm;
+        exit;
+      end if;
+    end loop;
+  end if;
+  city := case when cardinality(segs) >= 2 then lower(segs[1]) end;
+end
+$fn$;
+
+-- Level of a job or internship from its type and title; null for other types (matching.level).
+create or replace function public.match_level(o_type text, o_title text) returns text
+language plpgsql immutable as $fn$
+declare
+  r jsonb := public.matching_rules() -> 'levels';
+  t text := lower(coalesce(o_type, ''));
+  p record;
+begin
+  if t not in ('job', 'internship') then
+    return null;
+  end if;
+  if (r -> 'by_type') ? t then
+    return r -> 'by_type' ->> t;
+  end if;
+  for p in select value, ord from jsonb_array_elements(r -> 'patterns') with ordinality x(value, ord)
+           order by ord loop
+    if lower(coalesce(o_title, '')) ~ (p.value ->> 1) then
+      return p.value ->> 0;
+    end if;
+  end loop;
+  return 'any';
+end
+$fn$;
+
+-- Whether a listing's location suits the alum (matching.location_ok).
+create or replace function public.match_location_ok(a_country text, o_location text,
+                                                    o_remote boolean, o_source text)
+returns boolean
+language plpgsql immutable as $fn$
+declare
+  r jsonb := public.matching_rules() -> 'location';
+  raw text := coalesce(o_location, '');
+  low text := lower(coalesce(o_location, ''));
+  countries text[];
+  us boolean;
+  us_source boolean;
+begin
+  if a_country is null then
+    return true;
+  end if;
+  select coalesce(array_agg(distinct coalesce(r -> 'country_aliases' ->> w, w)), '{}') into countries
+  from (select jsonb_array_elements_text(r -> 'countries') as w
+        union select jsonb_object_keys(r -> 'country_aliases')) words
+  where public.match_has_word(low, w);
+  us_source := coalesce(o_source, '') in (select jsonb_array_elements_text(r -> 'us_only_sources'));
+  us := us_source
+        or low ~ (r ->> 'us_markers')
+        or raw ~ ('\m(' || (select string_agg(k, '|') from jsonb_object_keys(r -> 'us_states') k) || ')\M')
+        or exists (select 1 from jsonb_each_text(r -> 'us_states') e(k, v)
+                   where public.match_has_word(low, lower(v)));
+  if a_country = 'us' then
+    return cardinality(countries) = 0 or us;
+  end if;
+  if us_source then
+    return false;
+  end if;
+  if btrim(raw) = '' then
+    return true;                        -- no place given (online, or anywhere)
+  end if;
+  return a_country = any(countries)
+         or ((coalesce(o_remote, false) or public.match_has_word(low, 'remote'))
+             and not low ~ (r ->> 'us_only_remote')
+             and not us);
+end
+$fn$;
+
+-- Extra points for a listing in a US alum's city or state (matching.local_bonus).
+create or replace function public.match_local_bonus(a_country text, a_city text, a_state text,
+                                                    o_location text)
+returns integer
+language sql immutable as $fn$
+  select case when a_country = 'us'
+               and ((a_city is not null and public.match_has_word(lower(coalesce(o_location, '')), a_city))
+                    or (a_state is not null
+                        and (coalesce(o_location, '') ~ ('\m' || a_state || '\M')
+                             or public.match_has_word(lower(coalesce(o_location, '')),
+                                 lower(public.matching_rules() -> 'location' -> 'us_states' ->> a_state)))))
+              then (public.matching_rules() -> 'location' ->> 'local_bonus')::integer
+              else 0 end
+$fn$;
+
+-- The return columns changed, so the old function has to go first.
+drop function if exists public.top_opportunities_for_alum(uuid, integer, integer);
+
+create function public.top_opportunities_for_alum(
+  p_alum_id uuid, p_limit integer default null, p_min_score integer default null)
+returns table(opportunity_id uuid, title text, type text, organization text, url text,
+              deadline date, rolling boolean, score integer, matched_tags text[],
+              location text, remote boolean, date_posted date, source text)
+language sql stable as $function$
+  with rules as (select public.matching_rules() as r),
+  settings as (
+    select array(select jsonb_array_elements_text(r -> 'generic_tags')) as generic,
+           array(select jsonb_array_elements_text(r -> 'tag_categories')) as categories,
+           (r ->> 'max_job_age_days')::integer as max_age,
+           (r ->> 'max_per_type')::integer as max_per_type,
+           coalesce(p_min_score, (r ->> 'min_score')::integer) as min_score,
+           coalesce(p_limit, (r ->> 'limit')::integer) as lim,
+           r -> 'levels' -> 'allowed' as allowed
+    from rules
+  ),
+  alum as (
+    select array(select distinct t from (
+             select public.match_as_list(e.value) as t
+             from jsonb_each(case when jsonb_typeof(a.tags) = 'object' then a.tags else '{}'::jsonb end) e
+             where e.key = any(st.categories)
+             union all
+             select unnest(public.match_form_tags(a.raw_answers))) x) as tags,
+           array(select public.match_as_list(case when jsonb_typeof(a.tags) = 'object'
+                                                  then a.tags -> 'career_stage' end)) as stages,
+           public.match_wanted_types(a.raw_answers) as wanted,
+           pl.country, pl.city, pl.state
+    from alumni_intake_responses a
+    cross join settings st
+    cross join lateral public.match_place(
+      case when jsonb_typeof(a.raw_answers -> 'current_location') = 'string'
+           then a.raw_answers ->> 'current_location' end) pl
+    where a.id = p_alum_id
+  ),
+  candidates as (
+    select o.*, m.matched, m.points
+    from opportunities o
+    cross join alum al
+    cross join settings st
+    cross join lateral (
+      select coalesce(array_agg(t order by (t = any(st.generic)), t collate "C"), '{}') as matched,
+             coalesce(sum(case when t = any(st.generic) then 1 else 2 end), 0)::integer as points
+      from (select unnest(o.tags) intersect select unnest(al.tags)) shared(t)
+    ) m
+    where coalesce(o.status, '') <> 'expired'
+      and (coalesce(o.rolling, false) or o.deadline is null or o.deadline >= current_date)
+      and (lower(coalesce(o.type, '')) not in ('job', 'internship')
+           or case when o.date_posted is not null then o.date_posted >= current_date - st.max_age
+                   when o.deadline is not null then o.deadline >= current_date
+                   else o.created_at is null or o.created_at::date >= current_date - st.max_age end)
+      and m.points >= st.min_score
+  ),
+  suitable as (
+    select c.*, c.points + public.match_local_bonus(al.country, al.city, al.state, c.location) as total
+    from candidates c
+    cross join alum al
+    cross join settings st
+    where (public.match_level(c.type, c.title) is null
+           or exists (select 1 from unnest(case when cardinality(al.stages) = 0 then array['']
+                                                else al.stages end) s
+                      where (st.allowed -> s) ? public.match_level(c.type, c.title)))
+      and public.match_location_ok(al.country, c.location, c.remote, c.source)
+  ),
+  picked as (
+    select s.* from suitable s cross join alum al
+    where cardinality(al.wanted) = 0
+       or not exists (select 1 from suitable x where x.type = any(al.wanted))
+       or s.type = any(al.wanted)
+  ),
+  turns as (
+    -- Equal scores take turns between sources.
+    select p.*, row_number() over (partition by p.total, p.source
+                                   order by p.deadline asc nulls last, p.created_at desc) as turn
+    from picked p
+  ),
+  typed as (
+    -- At most max_per_type of one type before the other types get their turn.
+    select t.*, row_number() over (partition by coalesce(t.type, '')
+                                   order by t.total desc, t.turn, t.deadline asc nulls last,
+                                            t.created_at desc) as type_turn
+    from turns t
+  )
+  select y.id, y.title, y.type, y.organization, y.url, y.deadline, y.rolling, y.total,
+         y.matched, y.location, y.remote, y.date_posted, y.source
+  from typed y cross join settings st
+  order by (y.type_turn > st.max_per_type), y.total desc, y.turn, y.deadline asc nulls last,
+           y.created_at desc
+  limit (select lim from settings);
+$function$;

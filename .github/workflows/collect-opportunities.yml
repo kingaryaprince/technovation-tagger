@@ -55,13 +55,15 @@ jobs:
           USAJOBS_API_KEY: ${{ secrets.USAJOBS_API_KEY }}
           USAJOBS_EMAIL: ${{ secrets.USAJOBS_EMAIL }}
           SOURCE: ${{ matrix.source }}
-          LIMIT: ${{ inputs.limit || '25' }}
+          # Digests only send jobs posted in the last 30 days, so scheduled runs bring in up to
+          # 150 new listings per source (Simplify skips anything already older than 30 days).
+          LIMIT: ${{ inputs.limit || '150' }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         run: |
           args=(--limit "$LIMIT")
           if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           case "$SOURCE" in
-            simplify) python3 -m alumni_tagger.job_import "${args[@]}" ;;
+            simplify) python3 -m alumni_tagger.job_import --max-age-days 30 "${args[@]}" ;;
             usajobs) python3 -m alumni_tagger.usajobs "${args[@]}" ;;
             americorps) python3 -m alumni_tagger.americorps "${args[@]}" ;;
             pathways)

@@ -2,7 +2,8 @@
 
 Run:  python3 -m alumni_tagger.digest --sample      (made-up data in data/sample_digest.json)
       python3 -m alumni_tagger.digest --supabase    (real alumni, ranked by the
-                                                     top_opportunities_for_alum SQL function)
+                                                     top_opportunities_for_alum SQL function,
+                                                     sql/017_matching_v3.sql)
 
 Writes three files per alum to digest_preview/: .eml (the complete email; double-click to
 open it in Apple Mail or Outlook as if it had arrived), .html and .txt, plus
@@ -22,19 +23,14 @@ from urllib import parse
 from .clients import ServiceError
 from .core import ROOT
 
-# Same rules as the top_opportunities_for_alum SQL function (sql/014_better_matching.sql).
-MATCH_CATEGORIES = ('interests', 'skills', 'industry')
-TOP_N = 5
-# A shared tag scores 2, or 1 if it's generic: soft-skill and career labels that fit almost
-# any listing. A match needs MIN_SCORE: one specific tag, or two generic ones.
-GENERIC_TAGS = frozenset({
-    'Career Development', 'Cross-Cultural Communication', 'Facilitation', 'Job Searching',
-    'Leadership', 'Mentorship', 'Networking', 'Organization', 'Problem Solving',
-    'Public Speaking', 'Teamwork/Collaboration', 'Technical Communication', 'Time Management',
-    'Writing/Content Creation'})
-MIN_SCORE = 2
-# Internships go only to alumni with one of these career stages (or none recorded yet).
-INTERNSHIP_STAGES = frozenset({'Student', 'Student + Working'})
+# Matching rules live in data/matching_rules.json; alumni_tagger/matching.py is the Python
+# copy of the top_opportunities_for_alum SQL function (sql/017_matching_v3.sql).
+from . import matching  # noqa: E402
+
+MATCH_CATEGORIES = tuple(matching.RULES['tag_categories'])
+TOP_N = matching.RULES['limit']
+GENERIC_TAGS = frozenset(matching.RULES['generic_tags'])
+MIN_SCORE = matching.RULES['min_score']
 SOON_DAYS = 7              # deadlines this close get a "Closes soon" label
 
 # Wording and links. Leave a URL empty to leave that link out.
@@ -60,57 +56,9 @@ TYPE_LABELS = {'job': 'Job', 'internship': 'Internship', 'workshop': 'Workshop',
 
 # ---------- ranking (sample mode; live mode uses the SQL function) ----------
 
-def alum_match_tags(tags):
-    """Flatten the alum's tags JSON to the categories opportunities are matched on."""
-    if not isinstance(tags, dict):
-        return set()
-    return {t for c in MATCH_CATEGORIES for t in (tags.get(c) or []) if isinstance(t, str)}
-
-
-def tag_points(tag):
-    return 1 if tag in GENERIC_TAGS else 2
-
-
-def eligible(alum, opp):
-    """Internships only for students (or alumni whose career stage isn't recorded yet)."""
-    if opp.get('type') != 'internship':
-        return True
-    tags = alum.get('tags') if isinstance(alum.get('tags'), dict) else {}
-    stages = [s for s in (tags.get('career_stage') or []) if isinstance(s, str)]
-    return not stages or bool(INTERNSHIP_STAGES & set(stages))
-
-
-def is_open(opp, today):
-    """Rolling, no deadline listed, or a deadline that hasn't passed; never expired."""
-    if opp.get('status') == 'expired':
-        return False
-    deadline = opp.get('deadline')
-    return bool(opp.get('rolling')) or deadline is None or deadline >= today
-
-
 def rank(alum, opportunities, today, limit=TOP_N, min_score=MIN_SCORE):
-    """Python copy of top_opportunities_for_alum, for sample data."""
-    mine = alum_match_tags(alum.get('tags'))
-    candidates = []
-    for order, opp in enumerate(opportunities):
-        if not is_open(opp, today) or not eligible(alum, opp):
-            continue
-        # Specific tags first, so "Why we picked it" leads with the real reason.
-        matched = sorted(set(opp.get('tags') or []) & mine, key=lambda t: (t in GENERIC_TAGS, t))
-        score = sum(map(tag_points, matched))
-        if score >= min_score:
-            deadline = opp.get('deadline')
-            candidates.append(((-score, deadline is None, deadline or date.max, order),
-                               {**opp, 'score': score, 'matched_tags': matched}))
-    candidates.sort(key=lambda pair: pair[0])
-    # Within the same score, take turns between sources so one board can't fill the digest.
-    turns = {}
-    keyed = []
-    for key, opp in candidates:
-        slot = (opp['score'], opp.get('source'))
-        turns[slot] = turns.get(slot, 0) + 1
-        keyed.append(((key[0], turns[slot]) + key[1:], opp))
-    return [opp for _, opp in sorted(keyed, key=lambda pair: pair[0])][:limit]
+    """Python copy of top_opportunities_for_alum, for sample data and tests."""
+    return matching.rank(alum, opportunities, today, limit=limit, min_score=min_score)
 
 
 # ---------- formatting helpers ----------
@@ -366,12 +314,22 @@ def load_supabase():
                        '&tags=not.is.null&order=full_name') or []
     results = []
     for alum in alumni:
-        rows = db.rpc('top_opportunities_for_alum', {'p_alum_id': alum['id']}) or []
-        for row in rows:
-            row['deadline'] = date.fromisoformat(row['deadline']) if row.get('deadline') else None
-            row['matched_tags'] = row.get('matched_tags') or []
-        results.append((alum, rows))
+        results.append((alum, load_matches(db, alum['id'])))
     return results
+
+
+# Extra matches fetched so there are spares when a link turns out to be gone.
+SPARE_FACTOR = 3
+
+
+def load_matches(db, alum_id, limit=TOP_N * SPARE_FACTOR):
+    """Ranked matches from the SQL function, with dates parsed."""
+    rows = db.rpc('top_opportunities_for_alum', {'p_alum_id': alum_id, 'p_limit': limit}) or []
+    for row in rows:
+        for field in ('deadline', 'date_posted'):
+            row[field] = date.fromisoformat(row[field]) if row.get(field) else None
+        row['matched_tags'] = row.get('matched_tags') or []
+    return rows
 
 
 # ---------- main ----------

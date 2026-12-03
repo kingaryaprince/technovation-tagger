@@ -4,7 +4,7 @@ import json
 from datetime import date
 from uuid import UUID
 
-from . import digest, send_digest as sd
+from . import digest, links, send_digest as sd
 from .clients import OpenAIClient, SupabaseClient, json_request, require, settings
 from .worker import run_once
 
@@ -23,7 +23,7 @@ def mark_attempt(db, response_id, status, error=None):
                  {'status': status, 'error_class': error}, method='PATCH', service='Supabase')
 
 
-def run(response_id, mode='preview', test_to='', db=None, api=None, mailer=None):
+def run(response_id, mode='preview', test_to='', db=None, api=None, mailer=None, link_checker=None):
     response_id = str(UUID(response_id))  # reject URLs, filters and malformed inputs
     if mode not in {'preview', 'test', 'send'}:
         raise ValueError('Choose preview, test or send')
@@ -50,9 +50,9 @@ def run(response_id, mode='preview', test_to='', db=None, api=None, mailer=None)
         raise ValueError('A prior delivery attempt needs review; not sending another copy')
     if row['email'].strip().lower() in sd.load_unsubscribed(db):
         return {'status': 'unsubscribed'}
-    opportunities = db.rpc('top_opportunities_for_alum', {'p_alum_id': response_id}) or []
-    for opp in opportunities:
-        opp['deadline'] = date.fromisoformat(opp['deadline']) if opp.get('deadline') else None
+    opportunities = digest.load_matches(db, response_id)
+    opportunities = links.keep_live(db, opportunities, digest.TOP_N, expire=mode == 'send',
+                                    checker=link_checker or links.check)
     if mode == 'preview':
         return {'status': 'ready', 'matches': len(opportunities)}
     require(config, 'DIGEST_FROM_EMAIL', 'DIGEST_EMAIL_PASSWORD')

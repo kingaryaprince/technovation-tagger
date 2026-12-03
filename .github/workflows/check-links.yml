@@ -1,0 +1,45 @@
+# Opens every open opportunity's link and expires the ones whose job is gone (404, or a page
+# saying the job is no longer available). Digests also check each link right before sending;
+# this weekly sweep keeps the whole table clean. Pause it with CHECK_LINKS_ENABLED = false.
+name: Check opportunity links
+
+on:
+  schedule:
+    - cron: '23 14 * * 0'   # Sundays, about 6:23 AM Pacific
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 'Most links to check'
+        default: '600'
+      dry_run:
+        description: 'Report only; expire nothing'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-links
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.event_name != 'schedule' || vars.CHECK_LINKS_ENABLED != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check links
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          LIMIT: ${{ inputs.limit || '600' }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          args=(--limit "$LIMIT")
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          python3 -m alumni_tagger.links "${args[@]}"

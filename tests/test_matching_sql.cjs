@@ -1,5 +1,5 @@
-// Checks top_opportunities_for_alum (sql/014_better_matching.sql) against
-// tests/matching_cases.json, the same cases digest.rank() is tested on.
+// Checks top_opportunities_for_alum (sql/017_matching_v3.sql) against
+// tests/matching_cases.json, the same cases matching.rank() is tested on.
 // Optional developer test using an ephemeral PostgreSQL engine:
 //   npm install --no-save @electric-sql/pglite
 //   node tests/test_matching_sql.cjs
@@ -15,33 +15,53 @@ const root = path.join(__dirname, '..');
   const cases = JSON.parse(fs.readFileSync(path.join(__dirname, 'matching_cases.json'), 'utf8'));
   // Only the columns the function reads.
   await db.exec(`
-    create table alumni_intake_responses (id uuid primary key default gen_random_uuid(), tags jsonb);
+    create table alumni_intake_responses (id uuid primary key default gen_random_uuid(),
+      tags jsonb, raw_answers jsonb);
     create table opportunities (
       id uuid primary key default gen_random_uuid(), title text, type text, organization text,
       url text, deadline date, rolling boolean, status text, source text, tags text[],
-      created_at timestamptz);`);
-  // 012 first, then 014 replaces it, as in Supabase.
-  for (const file of ['012_top_opportunities.sql', '014_better_matching.sql']) {
+      location text, remote boolean, date_posted date, created_at timestamptz);`);
+  // 012, 014, then 017 replaces them, as in Supabase.
+  for (const file of ['012_top_opportunities.sql', '014_better_matching.sql', '017_matching_v3.sql']) {
     await db.exec(fs.readFileSync(path.join(root, 'sql', file), 'utf8'));
   }
   for (const o of cases.opportunities) {
-    await db.query(`insert into opportunities (title, type, source, status, tags, deadline, created_at)
-                    values ($1, $2, $3, $4, $5, $6, timestamptz '2026-01-01' + $7 * interval '1 day')`,
-      [o.title, o.type, o.source, o.status || 'pending', o.tags, o.deadline, o.created]);
+    await db.query(
+      `insert into opportunities (title, type, source, status, tags, location, remote,
+                                  deadline, date_posted, created_at)
+       values ($1, $2, $3, $4, $5, $6, $7,
+               current_date + $8::int, current_date - $9::int, now() - $10::int * interval '1 day')`,
+      [o.title, o.type, o.source, o.status || 'pending', o.tags, o.location, o.remote,
+       o.deadline_in_days, o.posted_days_ago, o.created_days_ago]);
   }
   let checks = 0;
-  for (const [name, tags] of Object.entries(cases.alumni)) {
-    const id = (await db.query('insert into alumni_intake_responses (tags) values ($1) returning id',
-      [tags])).rows[0].id;
+  for (const [name, alum] of Object.entries(cases.alumni)) {
+    const id = (await db.query(
+      'insert into alumni_intake_responses (tags, raw_answers) values ($1, $2) returning id',
+      [alum.tags ?? null, alum.answers ?? null])).rows[0].id;
     const rows = (await db.query('select * from top_opportunities_for_alum($1, 10)', [id])).rows;
     assert.deepEqual(rows.map(r => [r.title, r.score, r.matched_tags]), cases.expected[name], name);
     checks++;
   }
-  // Default limit is 5 and default minimum score is 2.
+  // Default limit is 5.
   const student = (await db.query(`select id from alumni_intake_responses
-                                   where tags -> 'career_stage' ? 'Student' limit 1`)).rows[0].id;
-  assert.equal((await db.query('select * from top_opportunities_for_alum($1)', [student])).rows.length, 4);
+                                   where raw_answers ->> 'current_location' = 'San Diego, CA, USA'`)).rows[0].id;
+  assert.equal((await db.query('select * from top_opportunities_for_alum($1)', [student])).rows.length, 5);
   checks++;
+  // Location columns come back for the email.
+  const first = (await db.query('select * from top_opportunities_for_alum($1, 1)', [student])).rows[0];
+  assert.equal(first.location, 'Los Angeles, CA');
+  checks++;
+  // Helpers agree with matching.place() on a few inputs.
+  const places = {
+    'San Diego, CA, USA': ['us', 'san diego', 'CA'], 'Austin, Texas': ['us', 'austin', 'TX'],
+    'Accra, Ghana': ['ghana', 'accra', null], 'London, UK': ['united kingdom', 'london', null],
+    'Somewhere': [null, null, null]};
+  for (const [text, want] of Object.entries(places)) {
+    const p = (await db.query('select * from match_place($1)', [text])).rows[0];
+    assert.deepEqual([p.country, p.city, p.state], want, text);
+    checks++;
+  }
   console.log(`matching SQL: ${checks} checks passed`);
   await db.close();
 })().catch(err => { console.error(err); process.exit(1); });
