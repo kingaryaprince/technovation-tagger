@@ -402,169 +402,29 @@ It searches Technology and Education by default (about 650 listings). It waits a
 between requests, so a full first import takes about 15 minutes. Listings that say they
 accept applications until a far-off year (some say 4046) are saved as rolling, with no deadline.
 
-### How alumni are matched to opportunities
+### Import UN Volunteers assignments
 
-`top_opportunities_for_alum(alum_id)` picks each digest's opportunities. The current version is
-`sql/017_matching_v3.sql` (run the whole file once in the SQL editor; it replaces 012 and 014).
-All the rules live in **`data/matching_rules.json`**; `alumni_tagger/matching.py` is the Python
-copy, and the SQL file is generated from the same rules, so the two can't drift apart.
+`alumni_tagger/unv.py` reads UN Volunteers (app.unv.org) through the same two JSON requests the
+site's own pages use. No key or account is needed. It's one of the few sources for alumni
+outside the US. Every assignment is saved as type `volunteer` with `source = unv`, and each new
+one's details are read for its context, task, skills, hours and languages.
 
-- **Tags:** the alum's AI tags (interests, skills, industry) **plus tags read straight from
-  checkbox answers**: expertise areas (Healthcare → Healthcare, HealthTech...), topics they're
-  deeply or moderately experienced in (Engineering → Software Engineering...), and the kinds of
-  opportunities they want (Volunteering, Mentoring). Each shared tag scores 2, or 1 if it's
-  generic (Teamwork/Collaboration, Leadership, Job Searching...). A match needs 2 points.
-- **Fresh:** expired listings and passed deadlines are skipped. **Jobs and internships must be
-  posted in the last 30 days** (or, with no posting date, have a future deadline or have been
-  imported in the last 30 days).
-- **Career level:** jobs and internships get a level from the type and title: intern
-  (internships, co-ops), senior (Senior, Staff, Lead, Manager, Director...), entry (New Grad,
-  Junior, Associate, Fellow...) or any. Students get intern/entry/any; early career entry/any;
-  experienced alumni and founders any/senior; no career stage yet intern/entry/any.
-- **Location** (from "current location" on the form): alumni outside the US only get listings
-  in their own country, remote listings not limited to the US, or listings with no location.
-  USAJOBS, AmeriCorps and Pathways are US-only and never go to them. US alumni don't get
-  listings that are only abroad, and listings in their city or state get 1 extra point.
-- **What they asked for:** if they ticked kinds of opportunities (Jobs, Internships,
-  Volunteering, Mentoring, Events, Speaking) and some matches are of those kinds, only those
-  are sent.
-- **Variety:** at most 3 of one type in a digest while other types are available; equal scores
-  take turns between sources. "Why we picked it" lists specific tags first.
-- **Links:** right before a digest is built, each match's link is opened; gone jobs are
-  skipped (and, when really sending, expired) and the next match takes their place. The
-  **Check opportunity links** workflow sweeps every open listing on Sundays
-  (`python3 -m alumni_tagger.links --dry-run` to try it locally).
-
-To change a rule, edit `data/matching_rules.json`, run
-`python3 -m alumni_tagger.matching --write-sql`, and run `sql/017_matching_v3.sql` again in
-Supabase. `tests/matching_cases.json` holds cases both must agree on:
-`python3 -m unittest tests.test_matching` checks the Python (and that the SQL file is up to
-date), and `node tests/test_matching_sql.cjs` (after `npm install --no-save
-@electric-sql/pglite`) runs the SQL on the same cases. After changing a rule on purpose,
-`PYTHONPATH=. python3 tests/test_matching.py --update` rewrites the expected results; check
-the diff by eye.
-
-### Send the digest emails
-
-`alumni_tagger/send_digest.py` emails each alum their top opportunities (the same email as the
-digest preview) through a Gmail account. Run `sql/011_digest_sending.sql` once first. Settings:
-
-| Setting | Value |
-| --- | --- |
-| `DIGEST_FROM_EMAIL` | The Gmail address, e.g. `technovationpilot@gmail.com` |
-| `DIGEST_EMAIL_PASSWORD` | That account's 16-character **app password**, no spaces |
+- **Online volunteering** (usually 60 to 80 open): remote, unpaid, open to anyone 18+ in any
+  country. Location `Online`, so the matching sends them to alumni everywhere.
+- **Onsite assignments** (usually 100 to 150 open): in person, mostly full-time for months, with
+  a living allowance. Location is the duty station and country (`Nairobi, Kenya`), so the
+  matching sends them to alumni living in that country. National assignments are for
+  nationals or residents of that country; international ones are for volunteers from
+  elsewhere. The description says which.
 
 ```bash
-python3 -m alumni_tagger.send_digest                          # preview: who would get what
-python3 -m alumni_tagger.send_digest --test-to you@x.com --max 3   # copies to you only
-python3 -m alumni_tagger.send_digest --send --only alum@x.com      # one real alum
-python3 -m alumni_tagger.send_digest --send                        # everyone due
+python3 -m alumni_tagger.unv --dry-run           # preview, no writes
+python3 -m alumni_tagger.unv --limit 20          # add 20 as pending
+python3 -m alumni_tagger.unv --online-only       # leave out onsite assignments
 ```
 
-Nothing is emailed without `--send` or `--test-to`. Real sends are saved in `digest_deliveries`,
-so nobody gets a second digest within 13 days or an opportunity they were already sent. Every
-email has an unsubscribe link; before each run the inbox is checked for emails with
-"unsubscribe" in the subject, and those people are added to `digest_unsubscribes` and skipped.
-
-### Tag opportunities
-
-```bash
-python3 -m alumni_tagger.opportunities --limit 3    # small test first
-python3 -m alumni_tagger.opportunities --limit 50
-```
-
-It tags rows whose `tags` are empty and whose `status` isn't `expired`, newest first.
-Tags must come from `data/taxonomy.json` and quote the listing (title, description, or the
-full posting in `posting_text`) word for word. A tag whose quote isn't word for word is
-dropped and the row's other tags are kept; a row whose output is malformed stays untagged
-and is retried on the next run.
-
-It uses OpenAI by default, with the same `OPENAI_API_KEY` as alumni tagging:
-
-| Setting | Effect |
-| --- | --- |
-| `OPENAI_API_KEY` | Required for the default OpenAI tagger |
-| `OPPORTUNITY_MODEL` | Optional. Default `gpt-4.1-nano`, OpenAI's cheapest model with structured outputs. Try `gpt-4.1-mini` if tags look sloppy. |
-| `OPPORTUNITY_PROVIDER` | Optional. `claude` switches to Claude: then `pip install anthropic` and set `ANTHROPIC_API_KEY` (plus `ANTHROPIC_WORKSPACE_ID` for a user-level key). |
-
-### Run it automatically on GitHub
-
-These workflows in `.github/workflows/` run from the `main` branch once merged:
-
-| Workflow | When | Needs these repository secrets |
-| --- | --- | --- |
-| Import job listings (`import-job-listings.yml`) | Daily at 13:05 UTC, adding every new listing as `pending`. Also manual: Actions → Run workflow (default 50, with repo and status options). | `SUPABASE_URL`, `SUPABASE_KEY` |
-| Import USAJOBS (`import-usajobs.yml`) | 1st and 15th of each month at 13:25 UTC (about every two weeks). Manual runs default to a 25-row dry run. `USAJOBS_IMPORT_ENABLED = false` turns the schedule off. | `SUPABASE_URL`, `SUPABASE_KEY`, `USAJOBS_API_KEY`, `USAJOBS_EMAIL` |
-| Import AmeriCorps (`import-americorps.yml`) | Manual runs only (scheduled collection is in `collect-opportunities.yml`). Defaults to a 25-row dry run of Technology and Education. `AMERICORPS_IMPORT_ENABLED = false` pauses the scheduled collection. | `SUPABASE_URL`, `SUPABASE_KEY` |
-| Send digests (`send-digests.yml`) | 3rd and 17th at 16:45 UTC, **only when the repository variable `DIGEST_SENDING` is `on`**. Manual runs choose preview, test (copies to `test_to`) or send. | `SUPABASE_URL`, `SUPABASE_KEY`, `DIGEST_FROM_EMAIL`, `DIGEST_EMAIL_PASSWORD` |
-| Autotag opportunities (`autotag-opportunities.yml`) | Hourly, 25 rows per run (GitHub skips some hourly runs when it's busy). While untagged rows remain, each run starts the next one itself, 200 rows at a time, up to 15 in a row; it stops once a run tags nothing. The every-two-weeks collection also starts it as soon as new listings arrive. | `SUPABASE_URL`, `SUPABASE_KEY`, `OPENAI_API_KEY`; optional `OPPORTUNITY_MODEL`. For Claude instead: `OPPORTUNITY_PROVIDER` = `claude` plus `ANTHROPIC_API_KEY` (and `ANTHROPIC_WORKSPACE_ID` for a user-level key) |
-
-Daily import settings are repository **variables** (Settings → Secrets and variables →
-Actions → Variables tab). None exist by default, and none are needed:
-
-| Variable | Effect |
-| --- | --- |
-| `JOB_IMPORT_ENABLED` | `false` skips the daily run; manual runs still work. Set `true` or delete it to turn it back on. CLI: `gh variable set JOB_IMPORT_ENABLED --body false` |
-| `JOB_LIST_REPO` | Which repo the daily run imports, e.g. `SimplifyJobs/Summer2028-Internships`. Default `SimplifyJobs/Summer2027-Internships`. CLI: `gh variable set JOB_LIST_REPO --body owner/name` |
-
-The daily run imports one repo. GitHub pauses scheduled workflows after 60 days with no
-commits to a public repo; turn it back on from the Actions tab.
-
-## Troubleshooting
-
-| Symptom | Next action |
-| --- | --- |
-| No new raw row | Apps Script → Executions. Confirm an `onUpdatedFormSubmit` trigger run and inspect its HTTP status. Run `auditForm` again. |
-| Handler says it needs an event | Submit the actual form; do not click Run on `onUpdatedFormSubmit`. |
-| HTTP 401/403 | Check the API key and its permissions. For Supabase use the server-side key. |
-| HTTP 404 | Check migration/table/RPC existence, project URL or OpenAI model availability. |
-| OpenAI 429 | Check API billing/quota/rate limit. Fix it, then requeue the failed test row. |
-| `failed`, `ValidationError` | Review the input and run a local `tag` command to reproduce without changing the DB. Review any mismatched quote or unsupported output. |
-| Claude 400 "not scoped to a workspace" | The key is user-level (`sk-ant-usr-`). Add `ANTHROPIC_WORKSPACE_ID=wrkspc_...` to `.env.local`, or use a workspace key (`sk-ant-api03-`). |
-| Import says "No job table found" | That repo's README has no table with Company and Role columns. It isn't supported; nothing was changed. |
-| Import finds 0 open, all skipped | The list's links all go through its own site (like zapply.jobs), so there's no employer link to save. |
-| Supabase 400 on import with `opportunities_type_check` | Run `sql/009_internship_type.sql`. |
-| Supabase 400 on import mentioning `date_posted` | Run `sql/010_date_posted.sql`. |
-| Supabase 400 on import or tagging mentioning `posting_text` | Run `sql/013_posting_text.sql`. |
-| OpenAI 404 when tagging | The key can't use that model. Set `OPPORTUNITY_MODEL`, e.g. `gpt-4.1-mini`. |
-| `processing` after terminal closes | Lease expires after 10 minutes. Another worker run can reclaim it; three interrupted claims move it to failed. |
-| Same email changed but old tags appear | The new submission must reach this table. Check its `revision` and `submitted_at`. Completed-query examples exclude pending rows. |
-
-For custom local input, create a JSON file with keys such as `skills`, `interests`,
-`project` and `current_role`, then run:
-
-```bash
-python3 -m alumni_tagger tag my_answers.json --out output/my_tags.json
-```
-
-Never share `config.local.json`. Share the code, sanitized outputs and test findings.
-Use a separate team API key before a real pilot. Form-provided email is an identifier,
-not verified identity; public profile updates need authentication before production.
-
-## Files and references
-
-- `alumni_tagger/core.py`: input selection, prompt, schema, validation.
-- `alumni_tagger/clients.py`: OpenAI Responses and Supabase REST calls.
-- `alumni_tagger/worker.py`: background job processing.
-- `alumni_tagger/__main__.py`: command-line entry point.
-- `alumni_tagger/job_import.py`: imports listings from GitHub job-list repos.
-- `alumni_tagger/opportunities.py`: tags opportunities with Claude.
-- `.github/workflows/`: alternate-Monday collection and hourly opportunity tagging.
-- `data/`: taxonomy, full form question mapping, sample/edge-case inputs.
-- `sql/`: additive migration, search examples, explicit retry.
-- `apps_script/`: updated-form intake adapter.
-- `tests/`: offline Python tests, optional Node adapter test, database smoke test.
-- `docs/PLAN.md`: implementation decisions and integration boundaries.
-
-Source requirements: October 6 Meeting 5 notes (pages 3–4); Technovation
-Questionaire Brainstorming (pages 3–4 and 7–9); updated form text supplied in chat.
-
-Official references checked during implementation:
-- [OpenAI structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs)
-- [GPT-4.1 mini model](https://developers.openai.com/api/docs/models/gpt-4.1-mini)
-- [Supabase row-level security](https://supabase.com/docs/guides/database/postgres/row-level-security)
-- [Google Forms ItemResponse, including grid response ordering](https://developers.google.com/apps-script/reference/forms/item-response)
-
+Most assignments close about two weeks after they're posted, so each collection run adds what's
+open that week and expires what closed.
 
 ## Integrated source collection
 
@@ -574,15 +434,16 @@ Add `--write` to insert eligible, non-expired candidates as pending with empty t
 keyword suggestions stay in the local preview; they do not block Claude processing.
 See [Pathways details](docs/PATHWAYS_SCRAPER.md).
 
-The **Collect opportunities every two weeks** workflow runs all four sources
-(Simplify, Pathways, USAJOBS, AmeriCorps) on alternate Mondays at 13:05 UTC, starting Nov 16, 2026.
+The **Collect opportunities every two weeks** workflow runs all five sources
+(Simplify, Pathways, USAJOBS, AmeriCorps, UN Volunteers) on alternate Mondays at 13:05 UTC, starting Nov 16, 2026.
 A weekly cron plus an anchored 14-day check gives Nov 16, Nov 30, Dec 14, Dec 28,
 and Jan 11, rather than the uneven first/fifteenth-of-month interval.
 Manual workflow runs bypass the date gate; they default to preview mode. The old
 source-specific workflows are manual-only to avoid duplicate schedules.
 Existing JOB_IMPORT_ENABLED and USAJOBS_IMPORT_ENABLED pause variables still apply;
 PATHWAYS_IMPORT_ENABLED=false pauses Pathways scheduled collection, and
-AMERICORPS_IMPORT_ENABLED=false pauses AmeriCorps.
+AMERICORPS_IMPORT_ENABLED=false pauses AmeriCorps, and UNV_IMPORT_ENABLED=false pauses
+UN Volunteers.
 
 Collection needs SUPABASE_URL and SUPABASE_KEY in repository Actions secrets;
 USAJOBS additionally needs USAJOBS_API_KEY and USAJOBS_EMAIL. Hourly tagging needs
