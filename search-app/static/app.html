@@ -18,7 +18,10 @@
   --line-strong: rgba(28, 18, 72, 0.32);
   --accent: #6f52c8;
   --accent-ink: #ffffff;
-  --lime: #d8e482;
+  --lime: #d9e583;
+  --coral: #f69195;
+  --sky: #a7d3f0;
+  --link: #0030ef;
   --lime-ink: #0a090a;
   --hero-bg: #1c1248;
   --hero-ink: #ecf2c1;
@@ -32,14 +35,14 @@
   :root:not([data-theme="light"]) {
     --bg: #130e2a; --surface: #1d1740; --ink: #ece8fb; --ink-soft: #b4add8;
     --line: rgba(236, 232, 251, 0.16); --line-strong: rgba(236, 232, 251, 0.4);
-    --hero-bg: #0c0820; --btn: #ece8fb; --btn-ink: #130e2a;
+    --hero-bg: #0c0820; --btn: #ece8fb; --btn-ink: #130e2a; --link: #9db1ff;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #130e2a; --surface: #1d1740; --ink: #ece8fb; --ink-soft: #b4add8;
   --line: rgba(236, 232, 251, 0.16); --line-strong: rgba(236, 232, 251, 0.4);
-  --hero-bg: #0c0820; --btn: #ece8fb; --btn-ink: #130e2a;
+  --hero-bg: #0c0820; --btn: #ece8fb; --btn-ink: #130e2a; --link: #9db1ff;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -60,10 +63,10 @@ header.top { display: flex; flex-wrap: wrap; align-items: center; justify-conten
 .brand i { font-family: var(--font-display); font-size: 24px; }
 .pill-dark { background: var(--hero-bg); color: var(--hero-ink); font-size: 12px; font-weight: 700; letter-spacing: 0.05em; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); }
 nav.primary { display: flex; flex-wrap: wrap; gap: 8px; }
-nav.primary a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; color: var(--ink); font-size: 15px; font-weight: 500; text-decoration: none; }
+nav.primary a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; color: var(--link); font-size: 15px; font-weight: 500; text-decoration: none; }
 nav.primary .soon { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px; border-radius: 999px; color: var(--ink-soft); opacity: 0.7; font-size: 15px; font-weight: 500; cursor: default; }
 nav.primary .soon small { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; border: 1px solid var(--line-strong); border-radius: 999px; padding: 1px 7px; }
-nav.primary a[aria-current="page"] { background: var(--line); font-weight: 700; }
+nav.primary a[aria-current="page"] { background: var(--line); font-weight: 700; color: var(--ink); }
 .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .shortlist-btn { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px 0 18px; border: 0; border-radius: 12px; cursor: pointer; background: var(--accent); color: var(--accent-ink); font-size: 15px; font-weight: 600; }
 .shortlist-btn .count { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; background: rgba(255,255,255,0.22); font-size: 13px; font-weight: 700; }
@@ -100,9 +103,9 @@ aside.filters { flex: 1 1 300px; max-width: 360px; background: var(--surface); b
 .filters-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .display { font-family: var(--font-display); font-weight: 400; }
 .filters-head h2 { font-size: 30px; }
-.link-btn { background: none; border: 0; padding: 8px 0; min-height: 44px; font-size: 14px; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.link-btn { background: none; border: 0; padding: 8px 0; min-height: 44px; font-size: 14px; font-weight: 600; text-decoration: underline; cursor: pointer; color: var(--link); }
 .group { display: flex; flex-direction: column; gap: 12px; }
-.group-label { font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.group-label, .fact-label.dim { font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { display: inline-flex; align-items: center; min-height: 34px; max-width: 100%; padding: 6px 12px; border-radius: 17px; border: 1px solid var(--line-strong); background: transparent; font-size: 13px; line-height: 1.25; font-weight: 600; text-align: left; cursor: pointer; }
 .chip:hover { border-color: var(--ink); }
@@ -137,7 +140,10 @@ article.card.selected { border-color: var(--ink); }
 .chev svg { display: block; }
 .name-btn[aria-expanded="true"] .chev { transform: rotate(90deg); }
 .role { font-size: 15px; line-height: 1.4; color: var(--ink-soft); }
-.travel { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.travel { font-size: 14.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 5px 12px; border-radius: 999px; }
+.travel.in { background: var(--sky); color: var(--lime-ink); }
+.travel.virt { border: 1px solid var(--line-strong); }
+.travel.plain { padding-left: 0; font-weight: 600; }
 .tagrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .fact-label { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); margin-right: 4px; }
 .fact-value { font-size: 14.5px; line-height: 1.45; margin-top: 4px; }
@@ -157,8 +163,7 @@ article.card.selected { border-color: var(--ink); }
 .empty { background: var(--surface); border: 1px dashed var(--line-strong); border-radius: 28px; padding: 32px; display: flex; flex-direction: column; gap: 8px; }
 .empty h3 { font-family: var(--font-display); font-weight: 400; font-size: 26px; }
 
-aside.profile { flex: 1 1 340px; max-width: 420px; background: var(--surface); border: 1px solid var(--line); border-radius: 28px; overflow-x: hidden; overflow-y: auto; display: flex; flex-direction: column; position: sticky; top: 28px; max-height: calc(100vh - 56px); align-self: flex-start; }
-.profile-head { background: var(--hero-bg); color: var(--hero-ink); padding: 28px; display: flex; flex-direction: column; gap: 16px; }
+.profile-head { background: var(--hero-bg); color: var(--hero-ink); padding: 28px; padding-top: 28px; border-radius: 28px 28px 0 0; display: flex; flex-direction: column; gap: 16px; }
 .profile-head .row { display: flex; align-items: center; gap: 16px; }
 .profile-head .avatar { width: 72px; height: 72px; font-size: 30px; background: var(--lime); color: var(--lime-ink); }
 .profile-head h2 { font-family: var(--font-display); font-weight: 400; font-size: 32px; line-height: 1.1; }
@@ -171,19 +176,42 @@ aside.profile { flex: 1 1 340px; max-width: 420px; background: var(--surface); b
 .project { font-family: var(--font-display); font-style: italic; font-size: 20px; line-height: 1.4; }
 .email { font-size: 13px; color: var(--ink-soft); user-select: all; overflow-wrap: anywhere; }
 footer.note { max-width: 1392px; margin: 0 auto; padding-block: 0 32px; font-size: 13px; color: var(--ink-soft); }
-@media (max-width: 640px) { .facts-grid { grid-template-columns: 1fr; } .count em { font-size: 52px; } .sort select { min-width: 0; width: 100%; } .sort { width: 100%; } }
-aside.profile { scrollbar-width: thin; scrollbar-color: rgba(218, 200, 166, 0.55) transparent; }
-aside.profile::-webkit-scrollbar { width: 10px; }
-aside.profile::-webkit-scrollbar-track { background: transparent; }
-aside.profile::-webkit-scrollbar-thumb { background: rgba(218, 200, 166, 0.55); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
-aside.profile::-webkit-scrollbar-thumb:hover { background: rgba(208, 187, 150, 0.75); background-clip: padding-box; }
 
+/* Start here: the filters are the first step, so they are drawn first and highlighted until something is chosen. */
+aside.filters.start { border: 2px solid var(--sky); box-shadow: 0 0 0 5px color-mix(in srgb, var(--sky) 35%, transparent); }
+.filters-head { flex-wrap: wrap; }
+.filters-head .start-here { margin-right: auto; margin-left: 4px; }
+.group.loc { background: var(--bg); border: 1px solid var(--line-strong); border-radius: 18px; padding: 16px; }
+.steps { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 18px 0 0; padding: 0; list-style: none; font-size: 14.5px; font-weight: 600; }
+.steps li { display: flex; align-items: center; gap: 8px; }
+.steps b { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--lime); color: var(--lime-ink); font-size: 13px; }
+.tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid var(--hero-line); align-self: flex-start; }
+.tabs button { min-height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: transparent; color: var(--hero-ink); font-size: 15px; font-weight: 600; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--lime); color: var(--lime-ink); font-weight: 700; }
+.pe-field { width: 100%; min-height: 96px; padding: 14px 18px; border-radius: 14px; border: 0; background: var(--bg); color: var(--ink); font-size: 16px; line-height: 1.5; resize: vertical; }
+.pe-field:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+.pe-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.pe-try { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--hero-line); background: transparent; color: var(--hero-ink); font-size: 13.5px; font-weight: 600; cursor: pointer; text-align: left; }
+.pe-out { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--hero-line); padding-top: 16px; }
+.pe-out h2 { font-size: 13px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.pe-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pe-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 14px; border-radius: 999px; background: var(--lime); color: var(--lime-ink); font-size: 13.5px; font-weight: 700; }
+.pe-pill i { font-style: normal; font-weight: 600; opacity: 0.75; }
+.pe-pill.where { background: var(--sky); }
+.pe-next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.pe-next b { font-size: 13px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; margin-right: 4px; }
+.pe-next button { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--hero-line); background: transparent; color: var(--hero-ink); font-size: 14px; font-weight: 600; cursor: pointer; }
+.pe-next button:hover { border-color: var(--hero-ink); }
+.pe-note { font-size: 13.5px; opacity: 0.9; line-height: 1.45; }
+.email a, a.email { color: var(--link); }
+.pm-body { clear: both; }
+@media (max-width: 640px) { .facts-grid { grid-template-columns: 1fr; } .count em { font-size: 52px; } .sort select { min-width: 0; width: 100%; } .sort { width: 100%; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .cmp-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; border: 1px solid var(--line-strong); background: transparent; color: var(--ink); }
 .cmp-btn:hover:not(:disabled) { border-color: var(--ink); }
 .cmp-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .cmp-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-#compare-tray { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: center; padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); pointer-events: none; }
+#compare-tray { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: center; padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(76px, env(safe-area-inset-left, 0px)); pointer-events: none; }
 #compare-tray .tray-in { pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; background: var(--hero-bg); color: var(--hero-ink); border-radius: 20px; padding: 12px 14px 12px 22px; box-shadow: 0 8px 30px rgba(10, 6, 40, 0.35); max-width: 760px; }
 #compare-tray .tray-text { font-size: 14.5px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 #compare-tray .go { background: var(--lime); color: var(--lime-ink); border: 0; border-radius: 12px; min-height: 44px; padding: 0 20px; font-weight: 700; font-size: 14px; cursor: pointer; }
@@ -212,36 +240,9 @@ table.cmp tr.diff td { background: transparent; }
   aside.filters { display: none; flex: 1 1 100%; max-width: none; width: 100%; }
   .cols.filters-open aside.filters { display: flex; }
 }
-@media (max-width: 900px) { aside.profile { position: static; max-height: none; overflow: hidden; } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
 </style>
-<style nonce="__NONCE__">
-/* ---- Staff notes (shared by both pages) ---- */
-.notes { border-top: 1px solid var(--line); padding-top: 12px; }
-.nt-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--ink); font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; text-align: left; cursor: pointer; }
-.nt-head svg { transition: transform 0.15s; flex: none; }
-.nt-head[aria-expanded="true"] svg { transform: rotate(180deg); }
-.nt-body { display: flex; flex-direction: column; gap: 14px; margin-top: 6px; }
-.nt-hint { font-size: 13px; line-height: 1.45; color: var(--ink-soft); margin: 0; }
-.nt-err { font-size: 13.5px; font-weight: 600; color: #b3261e; margin: 0; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .nt-err { color: #ff9b97; } }
-.nt-form { display: flex; flex-direction: column; gap: 8px; }
-.nt-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.nt-form select, .nt-form input, .nt-form textarea { font: inherit; font-size: 14.5px; color: var(--ink); background: var(--bg); border: 1px solid var(--line-strong); border-radius: 10px; padding: 8px 10px; min-height: 40px; max-width: 100%; }
-.nt-form textarea { width: 100%; min-height: 76px; resize: vertical; line-height: 1.45; }
-.nt-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line-strong); background: transparent; color: var(--ink); font-size: 14px; font-weight: 600; cursor: pointer; }
-.nt-btn.primary { border: 0; background: var(--accent); color: var(--accent-ink); }
-.nt-btn.danger { color: #b3261e; }
-.nt-btn:disabled { opacity: 0.6; cursor: default; }
-.nt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
-.nt-item { display: flex; gap: 10px; align-items: flex-start; }
-.nt-badge { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 800; letter-spacing: 0.02em; }
-.nt-main { min-width: 0; flex: 1; }
-.nt-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: var(--ink-soft); }
-.nt-meta b { color: var(--ink); font-weight: 700; }
-.nt-text { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14.5px; line-height: 1.5; }
-.nt-del { margin-left: auto; border: 0; background: transparent; color: var(--ink-soft); font-size: 13px; font-weight: 600; text-decoration: underline; cursor: pointer; padding: 6px 4px; min-height: 32px; }
-</style>
+<!--SHARED_CSS-->
 </head>
 <body>
 
@@ -264,27 +265,44 @@ table.cmp tr.diff td { background: transparent; }
 
   <section class="hero">
     <div class="hero-top">
-      <div><p class="eyebrow">Speaker bureau</p><h1>Find the right <em>voice</em> for your event.</h1></div>
+      <div><p class="eyebrow">Speaker bureau</p><h1>Find the right <em>voice</em> for your event.</h1>
+        <ol class="steps" aria-label="How it works"><li><b aria-hidden="true">1</b>Choose filters on the left</li><li><b aria-hidden="true">2</b>Optional: narrow by keyword</li><li><b aria-hidden="true">3</b>Compare and shortlist</li></ol></div>
     </div>
-    <form class="searchbar" id="search-form" role="search">
-      <label class="sr" for="kw">Search by name, topic or keyword</label>
-      <div class="combo">
-        <div class="field" id="field">
-          <input id="kw" type="text" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list" placeholder="Search by name, tag, or a keyword in a bio" autocomplete="off" enterkeyhint="search">
+    <div class="tabs" role="tablist" aria-label="Search type">
+      <button type="button" role="tab" id="tab-search" aria-selected="true" aria-controls="pane-search">Search</button>
+      <button type="button" role="tab" id="tab-plain" aria-selected="false" aria-controls="pane-plain" tabindex="-1">Plain English</button>
+    </div>
+    <div id="pane-search" role="tabpanel" aria-labelledby="tab-search">
+      <form class="searchbar" id="search-form" role="search">
+        <label class="sr" for="kw">Search by name, topic or keyword</label>
+        <div class="combo">
+          <div class="field" id="field">
+            <input id="kw" type="text" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list" placeholder="Optional: type a tag, a name, or a keyword in a bio" autocomplete="off" enterkeyhint="search">
+          </div>
+          <ul class="suggest" id="sugg" role="listbox" aria-label="Matching tags" hidden></ul>
         </div>
-        <ul class="suggest" id="sugg" role="listbox" aria-label="Matching tags" hidden></ul>
-      </div>
-      <button type="submit" class="btn-lime"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>Search</button>
-    </form>
+        <button type="submit" class="btn-lime"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>Search</button>
+      </form>
+    </div>
+    <div id="pane-plain" role="tabpanel" aria-labelledby="tab-plain" hidden>
+      <form id="pe-form" style="display:flex;flex-direction:column;gap:12px">
+        <label class="sr" for="pe-text">Describe the speaker you need</label>
+        <textarea class="pe-field" id="pe-text" maxlength="600" placeholder="Describe who you need, for example: someone in Austin, Texas who can talk about data and analytics to high school students"></textarea>
+        <div class="pe-row"><button type="submit" class="btn-lime">Find speakers</button>
+          <span class="pe-note">Try:</span>
+          <button type="button" class="pe-try" data-pe="Someone in Austin, Texas who can speak about data and analytics to high school students">Data and analytics, Austin</button>
+          <button type="button" class="pe-try" data-pe="A Spanish speaking engineer who can give a keynote about women in STEM, virtual is fine">Spanish keynote, women in STEM</button></div>
+      </form>
+      <div class="pe-out" id="pe-out" hidden aria-live="polite"></div>
+    </div>
   </section>
 
   <div class="cols" id="cols">
     <button type="button" class="filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filters"><span id="filters-label">Filters</span></button>
-    <aside class="filters" id="filters" aria-label="Filters">
-      <div class="filters-head"><h2 class="display">Filters</h2><button type="button" class="link-btn" id="clear-all">Clear all</button></div>
-      <div id="filter-groups" style="display:contents"></div>
-      <section class="group">
-        <h3 class="group-label">Location and travel</h3>
+    <aside class="filters start" id="filters" aria-label="Filters">
+      <div class="filters-head"><h2 class="display">Filters</h2><span class="start-here" id="start-here">Start here</span><button type="button" class="link-btn" id="clear-all">Clear all</button></div>
+      <section class="group loc">
+        <h3 class="flt-title">Location and travel</h3>
         <label class="sr" for="place">Event location</label>
         <input class="field" id="place" type="text" placeholder="City, State, Country" autocomplete="off" maxlength="200">
         <div class="radius-row"><label for="radius">Travel radius</label><output for="radius" id="radius-out">Within 100 mi</output></div>
@@ -293,8 +311,9 @@ table.cmp tr.diff td { background: transparent; }
           <button type="button" class="chip" id="virtual" aria-pressed="true">Include virtual speakers</button>
           <button type="button" class="chip" id="strict" aria-pressed="false">Strict match</button>
         </div>
-        <p class="help">Living within the radius counts as one extra match. Turn virtual speakers off to list only people inside it. Strict match lists only people who match every filter.</p>
+        <p class="help" id="loc-help">Enter an event location to rank people by distance. Living within the radius counts as one extra match. Turn virtual speakers off to list only people inside it. Strict match lists only people who match every filter.</p>
       </section>
+      <div id="filter-groups" style="display:contents"></div>
     </aside>
 
     <section class="results" aria-label="Results">
@@ -307,152 +326,14 @@ table.cmp tr.diff td { background: transparent; }
       <div id="cards" style="display:contents"></div>
     </section>
 
-    <aside class="profile" aria-label="Speaker profile" id="profile"></aside>
   </div>
 </main>
 <div id="compare-tray" hidden><div class="tray-in" role="region" aria-label="Compare speakers"><span class="tray-text" id="tray-text" aria-live="polite"></span><button type="button" class="go" id="tray-go">Compare</button><button type="button" class="clear" id="tray-clear">Clear</button></div></div>
 <dialog id="compare-dialog" aria-labelledby="cmp-title"></dialog>
+<dialog class="pm" id="profile-dialog" aria-label="Speaker profile"></dialog>
 <footer class="note">Pilot data. For staff only: please do not share alumni contact details outside the committee.</footer>
 
-<script nonce="__NONCE__">
-// Staff notes: shared by everyone who signs in, saved in the database, shown newest first.
-// Names are chosen from a list (or typed) and are not verified. Only the chosen name is remembered in this browser.
-var Notes = (function () {
-  'use strict';
-  var state = { loaded: false, error: '', byId: {}, names: [] };
-  var open = {}, drafts = {}, confirming = {}, busy = {}, errors = {};
-  var who = ''; try { who = localStorage.getItem('sb_staff_name') || ''; } catch (e) { who = ''; }
-  function saveWho() { try { localStorage.setItem('sb_staff_name', who); } catch (e) { /* storage blocked: the name just is not remembered */ } }
-
-  function h(tag, props) {
-    var n = document.createElement(tag); props = props || {};
-    Object.keys(props).forEach(function (k) {
-      if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else n.setAttribute(k, props[k]);
-    });
-    for (var i = 2; i < arguments.length; i++) { var c = arguments[i]; if (c) n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); }
-    return n;
-  }
-  function chevron() {
-    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    s.setAttribute('width', '16'); s.setAttribute('height', '16'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none');
-    s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '2.2'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.setAttribute('aria-hidden', 'true');
-    var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', 'm6 9 6 6 6-6'); s.appendChild(p); return s;
-  }
-  function call(path, method, body) {
-    var opts = { method: method, credentials: 'same-origin' };
-    if (body) { opts.headers = { 'Content-Type': 'application/json' }; opts.body = JSON.stringify(body); }
-    return fetch(path, opts).then(function (res) {
-      if (res.status === 401) { location.reload(); throw new Error('Please sign in again'); }
-      return res.json().then(function (d) { if (!res.ok) throw new Error(d.error || 'Something went wrong'); return d; }, function () { throw new Error('Something went wrong'); });
-    });
-  }
-  // Same name -> same colour. The lightness is low enough for white text.
-  function colour(name) { var n = 0; for (var i = 0; i < name.length; i++) n = (n * 31 + name.charCodeAt(i)) % 360; return 'hsl(' + n + ', 52%, 36%)'; }
-  function initials(name) {
-    var parts = name.trim().split(/\s+/).filter(Boolean); if (!parts.length) return '?';
-    return (parts[0].charAt(0) + (parts.length > 1 ? parts[parts.length - 1].charAt(0) : '')).toUpperCase();
-  }
-  function when(iso) {
-    var d = new Date(iso); if (isNaN(d)) return { short: '', full: '' };
-    return { short: d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }), full: d.toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' }) };
-  }
-
-  function load(done) {
-    call('/api/notes', 'GET').then(function (d) {
-      state.byId = {}; state.names = d.names || [];
-      (d.notes || []).forEach(function (n) { (state.byId[n.response_id] = state.byId[n.response_id] || []).push(n); });
-      state.loaded = true; state.error = '';
-    }).catch(function (e) { state.error = 'Could not load notes. ' + (e.message || ''); })
-      .then(function () { if (done) done(); });
-  }
-
-  function section(id) {
-    var box = h('div', { class: 'notes' });
-    function draw() {
-      box.textContent = '';
-      var list = state.byId[id] || [], isOpen = !!open[id];
-      var label = state.loaded ? 'Notes (' + list.length + ')' : 'Notes';
-      var head = h('button', { type: 'button', class: 'nt-head', 'aria-expanded': String(isOpen) }, chevron(), label);
-      head.addEventListener('click', function () { open[id] = !isOpen; draw(); });
-      box.appendChild(head);
-      if (!isOpen) return;
-      var body = h('div', { class: 'nt-body' }); box.appendChild(body);
-      if (state.error) { body.appendChild(h('p', { class: 'nt-err', role: 'alert', text: state.error })); return; }
-      if (!state.loaded) { body.appendChild(h('p', { class: 'nt-hint', text: 'Loading notes…' })); return; }
-      body.appendChild(h('p', { class: 'nt-hint', text: 'Shared with all staff, never shown to alumni. Names are not verified.' }));
-      body.appendChild(form());
-      if (list.length) {
-        var ul = h('ul', { class: 'nt-list' });
-        list.forEach(function (n) {
-          var t = when(n.created_at), del;
-          if (confirming[n.id]) {
-            del = h('span', { class: 'nt-meta', style: 'margin-left:auto' }, 'Delete this note? ',
-              btn('Yes, delete', 'nt-btn danger', function () { remove(n); }), btn('Cancel', 'nt-btn', function () { confirming[n.id] = false; draw(); }));
-          } else {
-            del = btn('Delete', 'nt-del', function () { confirming[n.id] = true; draw(); }); del.setAttribute('aria-label', 'Delete note by ' + n.author);
-          }
-          ul.appendChild(h('li', { class: 'nt-item' },
-            h('span', { class: 'nt-badge', style: 'background:' + colour(n.author), 'aria-hidden': 'true', text: initials(n.author) }),
-            h('div', { class: 'nt-main' },
-              h('div', { class: 'nt-meta' }, h('b', { text: n.author }), h('span', { title: t.full, text: t.short }), del),
-              h('p', { class: 'nt-text', text: n.body }))));
-        });
-        body.appendChild(ul);
-      } else {
-        body.appendChild(h('p', { class: 'nt-hint', text: 'No notes yet.' }));
-      }
-    }
-    function btn(text, cls, fn) { var b = h('button', { type: 'button', class: cls, text: text }); b.addEventListener('click', fn); return b; }
-    function remove(n) {
-      call('/api/notes/delete', 'POST', { id: n.id }).then(function () {
-        state.byId[id] = (state.byId[id] || []).filter(function (x) { return x.id !== n.id; }); confirming[n.id] = false; errors[id] = '';
-      }).catch(function (e) { errors[id] = e.message; confirming[n.id] = false; }).then(draw);
-    }
-    function form() {
-      var f = h('div', { class: 'nt-form' }), names = state.names, select = null;
-      var other = h('input', { type: 'text', 'aria-label': 'Your name', placeholder: 'Your name', maxlength: '60', autocomplete: 'off' });
-      if (names.length) {
-        select = h('select', { 'aria-label': 'Who is writing this note' }, h('option', { value: '', text: 'Select your name' }));
-        names.forEach(function (nm) { select.appendChild(h('option', { value: nm, text: nm })); });
-        select.appendChild(h('option', { value: '__other', text: 'Someone else…' }));
-        select.value = names.indexOf(who) !== -1 ? who : (who ? '__other' : '');
-        other.value = names.indexOf(who) === -1 ? who : '';
-        other.hidden = select.value !== '__other';
-        select.addEventListener('change', function () {
-          other.hidden = select.value !== '__other';
-          if (select.value && select.value !== '__other') { who = select.value; saveWho(); }
-          if (!other.hidden) other.focus();
-        });
-      } else { other.value = who; }
-      var ta = h('textarea', { 'aria-label': 'Note', placeholder: 'Add a note for other staff (2000 characters at most)', maxlength: '2000', rows: '3' });
-      ta.value = drafts[id] || '';
-      ta.addEventListener('input', function () { drafts[id] = ta.value; });
-      var add = h('button', { type: 'button', class: 'nt-btn primary', text: busy[id] ? 'Saving…' : 'Add note' });
-      if (busy[id]) add.disabled = true;
-      add.addEventListener('click', function () {
-        var author = (select && select.value && select.value !== '__other') ? select.value : other.value.trim(), text = ta.value.trim();
-        if (!author) { errors[id] = 'Choose or type your name first.'; draw(); return; }
-        if (!text) { errors[id] = 'Write something first.'; draw(); return; }
-        busy[id] = true; errors[id] = ''; drafts[id] = ta.value; draw();
-        call('/api/notes', 'POST', { response_id: id, author: author, body: text }).then(function (d) {
-          who = d.note.author; saveWho(); drafts[id] = ''; state.byId[id] = [d.note].concat(state.byId[id] || []);
-          if (!state.names.some(function (x) { return x.toLowerCase() === who.toLowerCase(); })) { // a new name: offer it to everyone from now on
-            state.names.push(who); state.names.sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
-          }
-        }).catch(function (e) { errors[id] = e.message; }).then(function () { busy[id] = false; draw(); });
-      });
-      f.appendChild(h('div', { class: 'nt-row' }, select, other));
-      f.appendChild(ta);
-      if (errors[id]) f.appendChild(h('p', { class: 'nt-err', role: 'alert', text: errors[id] }));
-      f.appendChild(add);
-      return f;
-    }
-    draw();
-    return box;
-  }
-  return { load: load, section: section };
-})();
-</script>
+<!--SHARED_JS-->
 <script nonce="__NONCE__">
 (function () {
   'use strict';
@@ -463,14 +344,14 @@ var Notes = (function () {
     topic: { label: 'Topic', cats: ['expertise_areas', 'story_angles', 'industry', 'project_domain', 'interests'] },
     audience: { label: 'Audience', cats: ['audiences'] },
     language: { label: 'Language', cats: ['languages'] },
+    career: { label: 'Career level', cats: ['career_stage'] },
     experience: { label: 'Speaking experience', cats: ['speaking_types', 'interview_experience'] },
     // Skills show the most common ones as quick filters; every other skill is found by typing in the search bar.
     skill: { label: 'Skills', cats: ['skills', 'project_built_with'] }
   };
-  var FIELD_KEYS = ['topic', 'audience', 'language', 'experience', 'skill'];
-  var SIDEBAR_COUNT = 12; // most common tags shown as chips per group; the rest are found by typing
-  var OPTIONS = {}, TAGCAT = {}, CAT_GROUP = {};
-  FIELD_KEYS.forEach(function (k) { OPTIONS[k] = { label: GROUPS[k].label, sidebar: GROUPS[k].sidebar, tags: [], shown: [] }; GROUPS[k].cats.forEach(function (c) { CAT_GROUP[c] = k; }); });
+  var FIELD_KEYS = ['topic', 'skill', 'career', 'audience', 'language', 'experience'];
+    var OPTIONS = {}, TAGCAT = {}, CAT_GROUP = {};
+  FIELD_KEYS.forEach(function (k) { OPTIONS[k] = { label: GROUPS[k].label, tags: [], counts: {} }; GROUPS[k].cats.forEach(function (c) { CAT_GROUP[c] = k; }); });
   var PEOPLE = [], BY_ID = {};
   function buildOptions(rows) {
     var best = {}; // one category per tag text in each group: the one with the most people
@@ -479,11 +360,11 @@ var Notes = (function () {
       var id = k + '|' + String(r.tag).toLowerCase();
       if (!best[id] || r.people > best[id].people) best[id] = { group: k, category: r.category, tag: r.tag, people: r.people };
     });
-    FIELD_KEYS.forEach(function (k) { OPTIONS[k].tags = []; });
+    FIELD_KEYS.forEach(function (k) { OPTIONS[k].tags = []; OPTIONS[k].counts = {}; });
     Object.keys(best).map(function (id) { return best[id]; })
       .sort(function (x, y) { return y.people - x.people || x.tag.localeCompare(y.tag); })
-      .forEach(function (o) { OPTIONS[o.group].tags.push(o.tag); TAGCAT[o.group + '|' + o.tag] = o.category; });
-    FIELD_KEYS.forEach(function (k) { OPTIONS[k].shown = OPTIONS[k].sidebar === false ? [] : arrangeShown(k, OPTIONS[k].tags.slice(0, SIDEBAR_COUNT)); });
+      .forEach(function (o) { OPTIONS[o.group].tags.push(o.tag); OPTIONS[o.group].counts[o.tag] = o.people; TAGCAT[o.group + '|' + o.tag] = o.category; });
+    FIELD_KEYS.forEach(function (k) { OPTIONS[k].tags = arrangeShown(k, OPTIONS[k].tags); });
   }
   // Order of the quick-filter chips: most common first, with two touches.
   function arrangeShown(k, list) {
@@ -522,7 +403,8 @@ var Notes = (function () {
       audience: union(listOf(pr.audiences), fromMatched('audience')),
       language: union(textOf(pr.languages).split(/\s*(?:,|;|\/|&|\band\b)\s*/).filter(Boolean).map(titleCase), fromMatched('language')),
       experience: union(listOf(pr.speaking_types), fromMatched('experience')),
-      skill: union(listOf(tg.skills), listOf(tg.project_built_with), fromMatched('skill'))
+      skill: union(listOf(tg.skills), listOf(tg.project_built_with), fromMatched('skill')),
+      career: union(listOf(tg.career_stage), fromMatched('career'))
     };
     BY_ID[p.id] = p;
     var hits = matched.map(function (m) { return { field: CAT_GROUP[m.category] || 'topic', tag: m.tag }; });
@@ -530,11 +412,12 @@ var Notes = (function () {
   }
 
   // ---- State ----
-  function fresh() { return { topic: [], audience: [], language: [], experience: [], skill: [], place: '', radius: 100, virtual: true, strict: false, keyword: '' }; }
+  function fresh() { var o = { place: '', radius: 100, virtual: true, strict: false, keyword: '' }; FIELD_KEYS.forEach(function (k) { o[k] = []; }); return o; }
   var applied = fresh();
   var draft = copy(applied);
   var sortMode = 'matches';
-  var selected = '';
+  var selected = ''; // whose profile is open in the pop-up
+  var mode = 'search', peRan = false, peUnderstood = null; // which search tab is showing, and what the Plain English tab understood
   // The shortlist is shared by both tabs through this browser tab's sessionStorage. Only the alum IDs are kept (random codes);
   // names and emails are never saved, and each page looks them up from the server again.
   function loadShortlistIds() { try { var v = JSON.parse(sessionStorage.getItem('sb_shortlist') || '[]'); return Array.isArray(v) ? v.filter(function (x) { return typeof x === 'string'; }) : []; } catch (e) { return []; } }
@@ -589,6 +472,8 @@ var Notes = (function () {
     if (total === 0) return { total: 0, rows: [] };
     var kw = f.keyword.trim().toLowerCase();
     var rows = server.rows.filter(function (r) {
+      // Someone who only lives near the event, with none of the chosen tags, is not a relevant result.
+      if (crit.length && !r.hits.length) return false;
       if (f.strict && r.count !== total) return false;
       if (kw) {
         var hay = [r.p.name, r.p.role, r.p.bio, r.p.topic.join(' '), r.p.skill.join(' '), r.p.place].join(' ').toLowerCase();
@@ -606,7 +491,7 @@ var Notes = (function () {
   }
   function requestSearch() {
     var picks = picksFor(applied), place = applied.place.trim();
-    if (!picks.length && !place) { searchSeq++; clearTimeout(searchTimer); selected = ''; server = { key: '', rows: [], total: 0, placeFound: true, loading: false, error: '' }; return; }
+    if (!picks.length && !place) { searchSeq++; clearTimeout(searchTimer); server = { key: '', rows: [], total: 0, placeFound: true, loading: false, error: '' }; return; }
     var key = JSON.stringify([picks, place, applied.radius, applied.virtual]);
     if (key === server.key) return;
     server.key = key; server.loading = true; server.error = '';
@@ -622,7 +507,6 @@ var Notes = (function () {
         .then(function (d) {
           if (seq !== searchSeq) return;
           server.rows = (d.rows || []).map(toRow); server.placeFound = d.placeFound !== false; server.loading = false; server.error = '';
-          var top = search(applied).rows[0]; selected = top ? top.p.id : ''; // a new search shows its top speaker
           renderResults();
         })
         .catch(function (e) {
@@ -636,22 +520,17 @@ var Notes = (function () {
   function locLabel(f) { return 'Within ' + f.radius + ' mi of ' + f.place.trim(); }
 
   // ---- Rendering ----
+  function toggleTag(k, t) {
+    var i = -1; applied[k].forEach(function (x, n) { if (x.toLowerCase() === t.toLowerCase()) i = n; });
+    if (i === -1) applied[k].push(t); else applied[k].splice(i, 1);
+    draft = copy(applied); refresh();
+  }
   function renderFilterGroups() {
     var host = document.getElementById('filter-groups'); host.textContent = '';
     FIELD_KEYS.forEach(function (k) {
-      var chips = el('div', { class: 'chips' });
-      var shown = OPTIONS[k].shown.slice();
-      applied[k].forEach(function (t) { if (!has(shown, t)) shown.push(t); });
-      if (!shown.length) return;
-      shown.forEach(function (t) {
-        var chip = el('button', { type: 'button', class: 'chip', 'aria-pressed': String(has(applied[k], t)), text: t, on: { click: function () {
-          var i = applied[k].indexOf(t); if (i === -1) applied[k].push(t); else applied[k].splice(i, 1);
-          draft = copy(applied); focusKey = k + '|' + t; refresh();
-        } } });
-        chip.dataset.key = k + '|' + t;
-        chips.appendChild(chip);
-      });
-      host.appendChild(el('section', { class: 'group' }, el('h3', { class: 'group-label', text: OPTIONS[k].label }), chips));
+      if (!OPTIONS[k].tags.length && !applied[k].length) return;
+      host.appendChild(el('section', { class: 'group' }, el('h3', { class: 'flt-title', text: OPTIONS[k].label }),
+        SearchSelect.make({ id: k, label: OPTIONS[k].label, options: OPTIONS[k].tags, selected: applied[k], counts: OPTIONS[k].counts, onToggle: function (t) { toggleTag(k, t); } })));
     });
   }
   function renderControls() {
@@ -661,8 +540,10 @@ var Notes = (function () {
     document.getElementById('virtual').setAttribute('aria-pressed', String(draft.virtual));
     document.getElementById('strict').setAttribute('aria-pressed', String(draft.strict));
     var noPlace = !draft.place.trim();
-    document.getElementById('radius').disabled = noPlace;
-    document.getElementById('virtual').disabled = noPlace;
+    document.getElementById('radius').disabled = noPlace; // the slider only means something with a place; Virtual can always be switched
+    var none = !criteria(applied).length && noPlace && !applied.keyword.trim();
+    document.getElementById('filters').classList.toggle('start', none);
+    document.getElementById('start-here').hidden = !none;
   }
   function renderApplied() {
     var host = document.getElementById('applied'); host.textContent = '';
@@ -672,23 +553,28 @@ var Notes = (function () {
     }
     FIELD_KEYS.forEach(function (k) { applied[k].forEach(function (t) { pill(t, function () { applied[k].splice(applied[k].indexOf(t), 1); draft = copy(applied); refresh(); }); }); });
     if (applied.place.trim()) pill(locLabel(applied) + (applied.virtual ? ', virtual included' : ', in person only'), function () { applied.place = ''; draft = copy(applied); refresh(); });
+    if (!applied.virtual && !applied.place.trim()) pill('Virtual speakers off (counts once you add a location)', function () { applied.virtual = true; draft = copy(applied); refresh(); });
     if (applied.strict) pill('Strict match', function () { applied.strict = false; draft = copy(applied); refresh(); });
     if (applied.keyword.trim()) pill('Keyword: ' + applied.keyword.trim(), function () { applied.keyword = ''; draft = copy(applied); document.getElementById('kw').value = ''; refresh(); });
     if (host.children.length === 1) host.hidden = true; else host.hidden = false;
   }
   function tagChip(text, cls) { return el('span', { class: 'tag' + (cls ? ' ' + cls : ''), text: text }); }
   function fact(label, value, extra) { return el('div', { style: 'min-width:0', class: extra || '' }, el('div', { class: 'fact-label', text: label }), el('div', { class: 'fact-value', text: value })); }
-  function addButton(id) {
+  function addButton(id, key) {
     var on = shortlist.indexOf(id) !== -1;
-    return el('button', { type: 'button', class: 'add', 'aria-pressed': String(on), text: on ? 'Shortlisted' : 'Add to shortlist', on: { click: function () { toggleShortlist(id); } } });
+    var b = el('button', { type: 'button', class: 'add', 'aria-pressed': String(on), text: on ? 'Shortlisted' : 'Add to shortlist', on: { click: function () { if (key) focusKey = key; toggleShortlist(id); } } });
+    if (key) b.dataset.key = key;
+    return b;
   }
   function travelText(r) {
     var where = r.p.place || 'Location not given';
     if (r.miles == null) return where;
     return (r.inside ? 'In person' : 'Virtual') + ' · ' + where + ' · ' + r.miles + ' mi away';
   }
+  function travelClass(r) { return 'travel ' + (r.miles == null ? 'plain' : (r.inside ? 'in' : 'virt')); }
   // ---- Compare two speakers side by side ----
   var compare = [], lastResult = { rows: [], total: 0 }, cmpTrigger = null;
+  function mailLink(addr) { return addr ? el('a', { class: 'email text-link', href: 'mailto:' + addr, text: addr }) : el('span', { class: 'email', text: 'Not given' }); }
   function toggleCompare(id) {
     var i = compare.indexOf(id);
     if (i !== -1) compare.splice(i, 1); else if (compare.length < 2) compare.push(id);
@@ -719,6 +605,7 @@ var Notes = (function () {
     });
     var body = el('tbody', null,
       tr('Role', function (p) { return txt(p.role); }),
+      tr('Career level', function (p) { return txt(p.career.join(', ') || 'Not given'); }),
       tr('Location', function (p, r) { return txt(r ? travelText(r) : (p.place || 'Location not given')); }),
       tr('Filters matched', function (p, r) { return txt(r ? r.count + ' of ' + (r.total || lastResult.total) : 'Not in the current results'); }),
       tr('Speaks about', function (p) { return chipsFor(p.topic, 'topic'); }),
@@ -729,7 +616,7 @@ var Notes = (function () {
       tr('Time zone', function (p) { return txt(p.tz || 'Not given'); }),
       tr('Availability', function (p) { return txt(p.availability || 'Not given'); }),
       tr('Technovation project', function (p) { return txt(p.project); }),
-      tr('Email', function (p) { return el('span', { class: 'email', text: p.email }); }));
+      tr('Email', function (p) { return mailLink(p.email); }));
     var table = el('table', { class: 'cmp' }, el('caption', { class: 'sr', text: 'Side-by-side comparison of ' + a.name + ' and ' + b.name }),
       el('colgroup', null, el('col', { class: 'lab' }), el('col'), el('col')), el('thead', null, head), body);
     dlg.appendChild(el('div', { class: 'cmp-head' }, el('h2', { id: 'cmp-title', text: 'Compare speakers' }),
@@ -751,7 +638,7 @@ var Notes = (function () {
     filtersToggle.setAttribute('aria-expanded', String(open));
   });
   function renderFiltersToggle() {
-    var n = 0; FIELD_KEYS.forEach(function (k) { n += applied[k].length; }); if (applied.place) n++; if (applied.strict) n++;
+    var n = 0; FIELD_KEYS.forEach(function (k) { n += applied[k].length; }); if (applied.place) n++; if (applied.strict) n++; if (!applied.virtual) n++;
     var label = document.getElementById('filters-label'); label.textContent = '';
     label.appendChild(el('span', { class: 'chev', 'aria-hidden': 'true', style: 'margin-right:8px' }, icon(CHEV)));
     label.appendChild(document.createTextNode('Filters' + (n ? ' · ' + n + ' applied' : '')));
@@ -763,7 +650,8 @@ var Notes = (function () {
       return;
     }
     if (result.total === 0) {
-      host.appendChild(el('div', { class: 'empty' }, el('h3', { text: 'Pick a filter to start' }), el('p', { class: 'help', text: 'Choose at least one tag or a location. Each match adds a point, and people are listed with the most points first.' })));
+      host.appendChild(el('div', { class: 'empty' }, el('h3', { text: 'Start with the filters' }), el('p', { class: 'help', text: 'Choose at least one topic, skill or career level, or add a location. Each match adds a point, and people are listed with the most points first. Or use the Plain English tab above.' }),
+        el('button', { type: 'button', class: 'btn-solid', style: 'align-self:flex-start', text: 'Choose filters', on: { click: goToFilters } })));
       return;
     }
     if (server.loading && !result.rows.length) {
@@ -781,73 +669,83 @@ var Notes = (function () {
       var p = r.p;
       var missing = r.miss.map(function (m) { return m.tag; });
       if (applied.place.trim() && server.placeFound && !r.inside) missing.push(locLabel(applied));
-      var card = el('article', { class: 'card' + (selected === p.id ? ' selected' : '') },
+      var card = el('article', { class: 'card' },
         el('div', { class: 'card-top' },
           el('div', { class: 'avatar', 'aria-hidden': 'true', text: initials(p.name) }),
           el('div', { class: 'who' },
-            el('h3', null, el('button', { type: 'button', class: 'name-btn', text: p.name, on: { click: function () { select(p.id); } } })),
+            el('h3', null, el('button', { type: 'button', class: 'name-btn', text: p.name, on: { click: function () { openProfile(p.id, 'view|' + p.id); } } })),
             el('p', { class: 'role', text: p.role }),
-            el('p', { class: 'travel' }, icon(PIN), el('span', { text: travelText(r) })))),
+            el('p', { class: travelClass(r) }, icon(PIN), el('span', { text: travelText(r) })))),
         (function () { var row = el('div', { class: 'tagrow' }, el('span', { class: 'fact-label', text: 'Speaks about' }));
           p.topic.forEach(function (t) { row.appendChild(tagChip(t, has(applied.topic, t) ? 'hit' : '')); }); return row; })(),
         (function () { var row = el('div', { class: 'tagrow' }, el('span', { class: 'fact-label', text: 'Skills' }));
           p.skill.forEach(function (t) { row.appendChild(tagChip(t, has(applied.skill, t) ? 'hit' : '')); }); return row; })(),
-        missing.length ? (function () { var row = el('div', { class: 'tagrow' }, el('span', { class: 'fact-label', text: 'Missing' }));
+        missing.length ? (function () { var row = el('div', { class: 'tagrow' }, el('span', { class: 'missing-label', text: 'Missing' }));
           missing.forEach(function (m) { row.appendChild(tagChip(m, 'miss')); }); return row; })() : null,
         el('div', { class: 'facts' },
           el('div', { class: 'facts-grid' }, fact('Audiences', p.audience.join(', ')), fact('Languages', p.language.join(', '))),
-          fact('Speaking types', p.experience.join(', '))),
+          el('div', { class: 'facts-grid' }, fact('Speaking types', p.experience.join(', ')), fact('Career level', p.career.join(', ')))),
         el('div', { class: 'card-foot' },
           el('span', { class: 'matchline', text: r.count + ' of ' + result.total + ' filters matched' }),
           el('div', { class: 'actions' },
             (function () { var on = compare.indexOf(p.id) !== -1, full = !on && compare.length >= 2;
               var cb = el('button', { type: 'button', class: 'cmp-btn', 'aria-pressed': String(on), text: on ? 'Comparing' : 'Compare', title: full ? 'Remove one speaker from the comparison first' : '', on: { click: function () { toggleCompare(p.id); } } });
               if (full) cb.disabled = true; cb.dataset.key = 'cmp|' + p.id; return cb; })(),
-            el('button', { type: 'button', class: 'ghost', text: 'View profile', on: { click: function () { select(p.id); } } }),
+            (function () { var vb = el('button', { type: 'button', class: 'ghost', text: 'View profile', 'aria-haspopup': 'dialog', on: { click: function () { openProfile(p.id, 'view|' + p.id); } } }); vb.dataset.key = 'view|' + p.id; return vb; })(),
             addButton(p.id))));
       card.addEventListener('click', function (e) {
         if (e.target.closest('button, a, input, select, textarea, label')) return; // the buttons do their own thing
         if (window.getSelection && String(window.getSelection())) return;          // the person was selecting text
-        select(p.id);
+        openProfile(p.id, 'view|' + p.id);
       });
       host.appendChild(card);
     });
   }
-  // When the window is narrow, the profile panel drops below the results instead of sitting beside them.
-  function profileIsBelow() { var h = document.getElementById('profile'); return !!h && h.getBoundingClientRect().left < window.innerWidth * 0.4; }
-  function centerProfile() {
-    var h = document.getElementById('profile'); if (!h) return;
-    var top = Math.max(28, Math.round((window.innerHeight - h.offsetHeight) / 2));
-    h.style.top = top + 'px';
-    var back = document.getElementById('back-to-results'); if (back) back.hidden = !profileIsBelow();
+  // ---- Profile pop-up: opens over whatever you are looking at, with the same content everywhere ----
+  var profileKey = ''; // which control to return to when the pop-up closes
+  function openProfile(id, key) {
+    if (!BY_ID[id]) return;
+    selected = id; profileKey = key || '';
+    var dlg = document.getElementById('profile-dialog');
+    renderProfile(lastResult);
+    if (!dlg.open) dlg.showModal();
+    dlg.scrollTop = 0;
   }
-  window.addEventListener('resize', centerProfile);
   function renderProfile(result) {
-    var host = document.getElementById('profile'); host.textContent = '';
+    var dlg = document.getElementById('profile-dialog');
+    if (!dlg.open && !selected) return;
+    var scroll = dlg.open ? dlg.scrollTop : 0;
+    dlg.textContent = '';
     var p = BY_ID[selected];
-    if (!p) { host.appendChild(el('div', { class: 'empty', style: 'border:0' }, el('h3', { text: 'Select a speaker' }), el('p', { class: 'help', text: 'Choose View profile on a result to see the full profile here.' }))); return; }
-    var row = null;
-    (result.rows || []).forEach(function (r) { if (r.p.id === p.id) row = r; });
+    if (!p) return;
     var row0 = rowFor(p.id), dist = row0 && row0.miles != null ? row0.miles + ' mi from ' + applied.place.trim() : 'Set a location to see distance';
     var tags = el('div', { class: 'chips' }); p.topic.forEach(function (t) { tags.appendChild(tagChip(t, has(applied.topic, t) ? 'hit' : '')); });
     var skills = el('div', { class: 'chips' }); p.skill.forEach(function (t) { skills.appendChild(tagChip(t, has(applied.skill, t) ? 'hit' : '')); });
-    var emailLine = el('p', { class: 'email', text: p.email });
     var copyBtn = el('button', { type: 'button', class: 'ghost', text: 'Copy email', on: { click: function () { copyText(p.email, copyBtn, 'Copy email'); } } });
-    host.appendChild(el('button', { type: 'button', class: 'ghost', id: 'back-to-results', text: '← Back to results', hidden: '', style: 'align-self:flex-start;margin:16px 16px 0',
-      on: { click: function () { var r = document.querySelector('section.results'); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'start' }); } } }));
-    host.appendChild(el('div', { class: 'profile-head' },
-      el('div', { class: 'row' }, el('div', { class: 'avatar', 'aria-hidden': 'true', text: initials(p.name) }), el('div', { style: 'min-width:0;display:flex;flex-direction:column;gap:4px' }, el('h2', { text: p.name }), el('p', { text: p.role }))),
+    dlg.appendChild(el('button', { type: 'button', class: 'pm-close', text: 'Close', 'aria-label': 'Close profile', on: { click: function () { dlg.close(); } } }));
+    dlg.appendChild(el('div', { class: 'profile-head' },
+      el('div', { class: 'row' }, el('div', { class: 'avatar', 'aria-hidden': 'true', text: initials(p.name) }), el('div', { style: 'min-width:0;display:flex;flex-direction:column;gap:4px' }, el('h2', { id: 'pm-title', text: p.name }), el('p', { text: p.role }))),
       el('div', { class: 'meta' }, el('span', { text: p.place || 'Location not given' }), p.cohort ? el('span', { text: p.cohort }) : null)));
-    host.appendChild(el('div', { class: 'profile-body' },
+    dlg.setAttribute('aria-labelledby', 'pm-title'); dlg.removeAttribute('aria-label');
+    dlg.appendChild(el('div', { class: 'profile-body pm-body' },
       el('section', null, el('h3', { class: 'group-label', text: 'Since Technovation' }), el('p', { style: 'font-size:15px;line-height:1.6', text: p.bio || 'Not given' })),
       el('section', null, el('h3', { class: 'group-label', text: 'Speaks about' }), tags),
       el('section', null, el('h3', { class: 'group-label', text: 'Skills' }), skills),
-      el('div', { class: 'profile-grid' }, fact('Audiences', p.audience.join(', ')), fact('Languages', p.language.join(', ')), fact('Speaking types', p.experience.join(', '), 'wide'),
+      el('div', { class: 'profile-grid' }, fact('Career level', p.career.join(', ') || 'Not given'), fact('Audiences', p.audience.join(', ')), fact('Languages', p.language.join(', ')), fact('Speaking types', p.experience.join(', '), 'wide'),
         fact('Distance', dist), fact('Time zone', p.tz || 'Not given'), fact('Availability', p.availability || 'Not given', 'wide')),
       el('section', null, el('h3', { class: 'group-label', text: 'Technovation project' }), el('p', { class: 'project', text: p.project || 'Not given' })),
       Notes.section(p.id),
-      el('div', { style: 'display:flex;flex-direction:column;gap:10px' }, addButton(p.id), copyBtn, emailLine)));
+      el('div', { style: 'display:flex;flex-direction:column;gap:10px;align-items:flex-start' }, addButton(p.id, 'mod-add'), copyBtn, mailLink(p.email))));
+    dlg.scrollTop = scroll;
   }
+  document.getElementById('profile-dialog').addEventListener('click', function (e) { if (e.target === this) this.close(); });
+  document.getElementById('profile-dialog').addEventListener('close', function () {
+    selected = '';
+    if (!profileKey) return;
+    var again = [].filter.call(document.querySelectorAll('[data-key]'), function (b) { return b.dataset.key === profileKey; })[0];
+    if (again) again.focus();
+    profileKey = '';
+  });
   function renderShortlist() {
     document.getElementById('shortlist-count').textContent = shortlist.length;
     var panel = document.getElementById('shortlist-panel'); panel.textContent = '';
@@ -858,7 +756,7 @@ var Notes = (function () {
       var p = BY_ID[id], open = expandedId === id;
       if (!p) return; // still looking this person up
       var nameBtn = el('button', { type: 'button', class: 'name-btn', style: 'font-weight:700', 'aria-expanded': String(open), 'aria-controls': 'sl-' + id,
-        title: open ? 'Hide profile' : 'Show profile', on: { click: function () { expandedId = open ? '' : id; if (!open) selected = id; focusKey = 'sl|' + id; refresh(); } } }, el('span', { class: 'chev', 'aria-hidden': 'true' }, icon(CHEV)), p.name);
+        title: open ? 'Hide profile' : 'Show profile', on: { click: function () { expandedId = open ? '' : id; focusKey = 'sl|' + id; refresh(); } } }, el('span', { class: 'chev', 'aria-hidden': 'true' }, icon(CHEV)), p.name);
       nameBtn.dataset.key = 'sl|' + id;
       ul.appendChild(el('li', null, el('span', null, nameBtn, ' · ' + p.role + ' · ' + p.email),
         el('button', { type: 'button', class: 'ghost', text: 'Remove', 'aria-label': 'Remove ' + p.name + ' from shortlist', on: { click: function () { toggleShortlist(id); } } }),
@@ -879,7 +777,7 @@ var Notes = (function () {
     return el('div', { id: 'sl-' + p.id, style: 'flex-basis:100%;display:flex;flex-direction:column;gap:16px;padding:16px 0 8px' },
       el('p', { style: 'font-size:15px;line-height:1.6;max-width:70ch', text: p.bio || 'Not given' }),
       tags('Speaks about', p.topic, 'topic'), tags('Skills', p.skill, 'skill'),
-      el('div', { class: 'profile-grid' }, fact('Audiences', p.audience.join(', ')), fact('Languages', p.language.join(', ')),
+      el('div', { class: 'profile-grid' }, fact('Career level', p.career.join(', ') || 'Not given'), fact('Audiences', p.audience.join(', ')), fact('Languages', p.language.join(', ')),
         fact('Speaking types', p.experience.join(', ')), fact('Distance', dist), fact('Time zone', p.tz || 'Not given'), fact('Technovation', p.cohort || 'Not given'),
         fact('Availability', p.availability || 'Not given', 'wide')),
       el('div', null, el('div', { class: 'fact-label', text: 'Technovation project' }), el('p', { class: 'project', style: 'margin-top:6px', text: p.project || 'Not given' })));
@@ -892,19 +790,11 @@ var Notes = (function () {
     var i = shortlist.indexOf(id); if (i === -1) shortlist.push(id); else shortlist.splice(i, 1);
     saveShortlist(); refresh();
   }
-  function select(id) {
-    selected = id; refresh();
-    if (profileIsBelow()) { // the panel is under the results: bring it into view so View profile visibly does something
-      var h = document.getElementById('profile'), calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      h.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
-    }
-  }
   function renderResults() {
     var result = search(applied); lastResult = result;
-    if (!selected && result.rows.length) selected = result.rows[0].p.id; // nothing open yet: show the top speaker
     document.getElementById('count-num').textContent = result.rows.length;
     document.getElementById('count-text').textContent = server.loading ? 'speakers (searching…)' : (result.rows.length === 1 ? 'speaker matches' : 'speakers match');
-    renderCards(result); renderProfile(result); centerProfile(); renderShortlist(); renderTray(); renderCompare();
+    renderCards(result); renderProfile(result); renderShortlist(); renderTray(); renderCompare(); renderNext(result);
   }
   function refresh() {
     renderControls(); renderFilterGroups(); renderApplied(); renderFiltersToggle();
@@ -975,12 +865,119 @@ var Notes = (function () {
   });
   kw.addEventListener('blur', closeSuggestions);
 
+  // ---- Filters: jump to them (also opens them on a narrow screen) ----
+  function goToFilters() {
+    var cols = document.getElementById('cols');
+    if (!cols.classList.contains('filters-open')) { cols.classList.add('filters-open'); document.getElementById('filters-toggle').setAttribute('aria-expanded', 'true'); }
+    var first = document.querySelector('[data-ss]') || document.getElementById('place');
+    if (first) { first.scrollIntoView({ block: 'center' }); first.focus(); }
+  }
+
+  // ---- Plain English tab: a sentence is matched to the same tags and place the filters use. It runs in this browser, with no AI service. ----
+  var STOP = {};
+  'a an and the of in on at to for with who can that this is are be about from by or as it its into our us we you your i me my near around within than any some someone speaker speakers speak speaking talk talks give gives need needs needed want looking find person people someone who whom would could should please also like such'.split(' ').forEach(function (w) { STOP[w] = 1; });
+  function stem(w) { return w.length > 4 ? w.replace(/ies$/, 'y').replace(/s$/, '') : w; }
+  function words(s) { return String(s).toLowerCase().replace(/[^a-z0-9+#\s]/g, ' ').split(/\s+/).filter(Boolean); }
+  function understand(text) {
+    var bag = {}; words(text).forEach(function (w) { bag[stem(w)] = 1; });
+    var found = [];
+    FIELD_KEYS.forEach(function (k) {
+      OPTIONS[k].tags.forEach(function (t) {
+        var ws = words(t).filter(function (w) { return !STOP[w] && w.length > 1; }).map(stem);
+        if (!ws.length || ws.length > 5) return;
+        if (ws.every(function (w) { return bag[w]; })) found.push({ field: k, tag: t, ws: ws });
+      });
+    });
+    // "data" and "analytics" both match, but so does the longer "Data & Analytics": keep the most specific tag only.
+    var allFound = found.slice();
+    found = found.filter(function (f) { return !found.some(function (g) { return g !== f && g.ws.length > f.ws.length && f.ws.every(function (w) { return g.ws.indexOf(w) !== -1; }); }); });
+    var seen = {}; found = found.filter(function (f) { var id = f.field + '|' + f.tag.toLowerCase(); if (seen[id]) return false; seen[id] = 1; return true; }).slice(0, 12);
+    var place = '', m = /\b(?:in|near|around|from|based in)\s+((?:[A-Z][\w.'-]*)(?:(?:,\s*|\s+)(?:[A-Z][\w.'-]*))*)/.exec(text);
+    if (m) {
+      place = m[1].replace(/[\s,]+$/, '');
+      var low = place.toLowerCase();
+      var inTags = {}; allFound.forEach(function (f) { f.ws.forEach(function (w) { inTags[w] = 1; }); });
+      var pw = words(place).map(stem); // "women in STEM" is a topic, not a place
+      if (FIELD_KEYS.some(function (k) { return has(OPTIONS[k].tags, place); }) || STOP[low] || (pw.length && pw.every(function (w) { return inTags[w]; }))) place = '';
+    }
+    var radius = null, r = /within\s+(\d{2,3})\s*(?:miles|mile|mi)\b/i.exec(text);
+    if (r) radius = Math.max(25, Math.min(500, Math.round(Number(r[1]) / 25) * 25));
+    var virtual = null;
+    if (/\b(?:in[- ]person only|only in[- ]person|no virtual|not virtual|without virtual)\b/i.test(text)) virtual = false;
+    else if (/\b(?:virtual|remote|online)\b/i.test(text)) virtual = true;
+    return { tags: found, place: place, radius: radius, virtual: virtual };
+  }
+  function runPlain(text) {
+    var u = understand(text); peRan = true; peUnderstood = u;
+    var f = fresh();
+    u.tags.forEach(function (t) { f[t.field].push(t.tag); });
+    if (u.place) { f.place = u.place; if (u.radius) f.radius = u.radius; }
+    if (u.virtual !== null) f.virtual = u.virtual;
+    applied = f; draft = copy(applied); document.getElementById('kw').value = '';
+    renderPlainOut(); refresh();
+  }
+  function renderPlainOut() {
+    var out = document.getElementById('pe-out'); out.textContent = '';
+    if (!peRan || !peUnderstood) { out.hidden = true; return; }
+    var u = peUnderstood; out.hidden = false;
+    out.appendChild(el('h2', { text: 'What I understood' }));
+    var pills = el('div', { class: 'pe-pills' });
+    u.tags.forEach(function (t) { pills.appendChild(el('span', { class: 'pe-pill' }, el('i', { text: OPTIONS[t.field].label + ':' }), t.tag)); });
+    if (u.place) pills.appendChild(el('span', { class: 'pe-pill where' }, el('i', { text: 'Location:' }), u.place + (u.radius ? ', within ' + u.radius + ' mi' : '')));
+    if (!u.tags.length && !u.place) {
+      out.appendChild(el('p', { class: 'pe-note', text: 'I could not match any filters. Try the names of topics, skills or audiences, for example “data analytics”, “high school students” or “Spanish”, and add a place like “in Austin, Texas”.' }));
+    } else {
+      out.appendChild(pills);
+      out.appendChild(el('p', { class: 'pe-note', text: 'These are now set in the filters on the left. Change them there to refine, or reword the sentence and search again.' }));
+    }
+    out.appendChild(el('div', { class: 'pe-next', id: 'pe-next' }));
+  }
+  function openCompare(ids) {
+    compare = ids.slice(0, 2); renderTray();
+    var dlg = document.getElementById('compare-dialog'); cmpTrigger = document.getElementById('tray-go');
+    if (!dlg.open) dlg.showModal(); renderCompare();
+  }
+  function renderNext(result) {
+    var host = document.getElementById('pe-next'); if (!host) return;
+    host.textContent = '';
+    if (!peRan || server.loading || server.error || !result.rows.length) return;
+    var top = result.rows.slice(0, 3).map(function (r) { return r.p; });
+    host.appendChild(el('b', { text: 'Next steps' }));
+    host.appendChild(el('button', { type: 'button', text: 'Shortlist the top ' + top.length, on: { click: function () { top.forEach(function (p) { if (shortlist.indexOf(p.id) === -1) shortlist.push(p.id); }); saveShortlist(); refresh(); } } }));
+    var copyBtn = el('button', { type: 'button', text: 'Copy emails of the top ' + top.length, on: { click: function () { copyText(top.map(function (p) { return p.email; }).filter(Boolean).join(', '), copyBtn, 'Copy emails of the top ' + top.length); } } });
+    host.appendChild(copyBtn);
+    if (top.length >= 2) host.appendChild(el('button', { type: 'button', text: 'Compare the top 2', on: { click: function () { openCompare([top[0].id, top[1].id]); } } }));
+  }
+  function setMode(next, focus) {
+    mode = next;
+    var plain = next === 'plain';
+    document.getElementById('tab-search').setAttribute('aria-selected', String(!plain)); document.getElementById('tab-search').tabIndex = plain ? -1 : 0;
+    document.getElementById('tab-plain').setAttribute('aria-selected', String(plain)); document.getElementById('tab-plain').tabIndex = plain ? 0 : -1;
+    document.getElementById('pane-search').hidden = plain; document.getElementById('pane-plain').hidden = !plain;
+    if (focus) (plain ? document.getElementById('tab-plain') : document.getElementById('tab-search')).focus();
+  }
+  document.getElementById('tab-search').addEventListener('click', function () { setMode('search'); });
+  document.getElementById('tab-plain').addEventListener('click', function () { setMode('plain'); });
+  ['tab-search', 'tab-plain'].forEach(function (id) {
+    document.getElementById(id).addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'Home' || e.key === 'End') { e.preventDefault(); setMode(mode === 'search' ? 'plain' : 'search', true); }
+    });
+  });
+  document.getElementById('pe-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var t = document.getElementById('pe-text').value.trim(); if (!t) { document.getElementById('pe-text').focus(); return; }
+    runPlain(t);
+  });
+  [].forEach.call(document.querySelectorAll('[data-pe]'), function (b) {
+    b.addEventListener('click', function () { document.getElementById('pe-text').value = b.dataset.pe; document.getElementById('pe-text').focus(); });
+  });
+
   // ---- Events ----
   function commit() { closeSuggestions(); applied.keyword = document.getElementById('kw').value; draft = copy(applied); refresh(); }
   function setFilters(change) { change(applied); draft = copy(applied); refresh(); }
   document.getElementById('field').addEventListener('click', function (e) { if (e.target === e.currentTarget) document.getElementById('kw').focus(); });
   document.getElementById('search-form').addEventListener('submit', function (e) { e.preventDefault(); commit(); });
-  document.getElementById('clear-all').addEventListener('click', function () { draft = fresh(); applied = fresh(); document.getElementById('kw').value = ''; refresh(); });
+  document.getElementById('clear-all').addEventListener('click', function () { draft = fresh(); applied = fresh(); document.getElementById('kw').value = ''; peRan = false; renderPlainOut(); refresh(); });
   document.getElementById('place').addEventListener('change', function (e) { var v = e.target.value; setFilters(function (a) { a.place = v; }); });
   document.getElementById('radius').addEventListener('input', function (e) { var v = Number(e.target.value); setFilters(function (a) { a.radius = v; }); });
   document.getElementById('virtual').addEventListener('click', function () { setFilters(function (a) { a.virtual = !a.virtual; }); });
@@ -1011,7 +1008,7 @@ var Notes = (function () {
             bio: textOf(pr.since_technovation), project: textOf(pr.project), availability: row.availability || '',
             topic: union(listOf(tg.industry), listOf(tg.project_domain), listOf(tg.interests), listOf(tg.story_angles), listOf(tg.expertise_areas)),
             audience: listOf(tg.audiences), language: listOf(tg.languages), experience: listOf(tg.speaking_types),
-            skill: union(listOf(tg.skills), listOf(tg.project_built_with))
+            skill: union(listOf(tg.skills), listOf(tg.project_built_with)), career: listOf(tg.career_stage)
           };
         });
         refresh();
@@ -1020,7 +1017,7 @@ var Notes = (function () {
   }
   document.getElementById('count-text').textContent = 'Loading…';
   resolveShortlist();
-  Notes.load(function () { if (selected && BY_ID[selected]) renderProfile(lastResult); });
+  Notes.load(function () { if (selected && BY_ID[selected] && document.getElementById('profile-dialog').open) renderProfile(lastResult); });
   fetch('/api/options', { credentials: 'same-origin' })
     .then(function (res) {
       if (res.status === 401) { location.reload(); throw new Error('signed out'); }
