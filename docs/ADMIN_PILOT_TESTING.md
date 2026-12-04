@@ -37,7 +37,7 @@ Switch between the two pages with **Speaker Bureau** and **All Alumni** at the t
 
 | Part | What it does |
 | --- | --- |
-| **Search box** | Type a topic (like "Healthcare") and pick it from the suggestions to add it as a filter. You can also type a name or any word from a bio, which narrows the results of the filters you've picked. |
+| **Search box** | Type a specific topic (like "Healthcare") and pick it from the suggestions to add it as a filter. You can also type a name or any keyword, which narrows the results of the filters you've picked. |
 | **Filters** (left side) | Click tags in five groups: **Topic**, **Audience**, **Language**, **Speaking experience** and **Skills**. Only the most common tags are listed; find others by typing in the search box. Each tag a person has adds a point, and people with the most points come first. |
 | **Location and travel** | Enter the event's city, press Enter, and set a **travel radius**. Living within the radius counts as one extra point. Turn **Include virtual speakers** off to list only people inside the radius. |
 | **Strict match** | Shows only people who have *every* tag you picked. When it's off, people matching the most tags come first. |
