@@ -18,7 +18,10 @@
   --line-strong: rgba(28, 18, 72, 0.32);
   --accent: #6f52c8;
   --accent-ink: #ffffff;
-  --lime: #d8e482;
+  --lime: #d9e583;
+  --coral: #f69195;
+  --sky: #a7d3f0;
+  --link: #0030ef;
   --lime-ink: #0a090a;
   --hero-bg: #1c1248;
   --hero-ink: #ecf2c1;
@@ -32,14 +35,14 @@
   :root:not([data-theme="light"]) {
     --bg: #130e2a; --surface: #1d1740; --ink: #ece8fb; --ink-soft: #b4add8;
     --line: rgba(236, 232, 251, 0.16); --line-strong: rgba(236, 232, 251, 0.4);
-    --hero-bg: #0c0820; --btn: #ece8fb; --btn-ink: #130e2a;
+    --hero-bg: #0c0820; --btn: #ece8fb; --btn-ink: #130e2a; --link: #9db1ff;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #130e2a; --surface: #1d1740; --ink: #ece8fb; --ink-soft: #b4add8;
   --line: rgba(236, 232, 251, 0.16); --line-strong: rgba(236, 232, 251, 0.4);
-  --hero-bg: #0c0820; --btn: #ece8fb; --btn-ink: #130e2a;
+  --hero-bg: #0c0820; --btn: #ece8fb; --btn-ink: #130e2a; --link: #9db1ff;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -60,10 +63,10 @@ header.top { display: flex; flex-wrap: wrap; align-items: center; justify-conten
 .brand i { font-family: var(--font-display); font-size: 24px; }
 .pill-dark { background: var(--hero-bg); color: var(--hero-ink); font-size: 12px; font-weight: 700; letter-spacing: 0.05em; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); }
 nav.primary { display: flex; flex-wrap: wrap; gap: 8px; }
-nav.primary a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; color: var(--ink); font-size: 15px; font-weight: 500; text-decoration: none; }
+nav.primary a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; color: var(--link); font-size: 15px; font-weight: 500; text-decoration: none; }
 nav.primary .soon { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px; border-radius: 999px; color: var(--ink-soft); opacity: 0.7; font-size: 15px; font-weight: 500; cursor: default; }
 nav.primary .soon small { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; border: 1px solid var(--line-strong); border-radius: 999px; padding: 1px 7px; }
-nav.primary a[aria-current="page"] { background: var(--line); font-weight: 700; }
+nav.primary a[aria-current="page"] { background: var(--line); font-weight: 700; color: var(--ink); }
 .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .shortlist-btn { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px 0 18px; border: 0; border-radius: 12px; cursor: pointer; background: var(--accent); color: var(--accent-ink); font-size: 15px; font-weight: 600; }
 .shortlist-btn .count { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; background: rgba(255,255,255,0.22); font-size: 13px; font-weight: 700; }
@@ -284,35 +287,27 @@ main { max-width: 1392px; margin: 0 auto; display: flex; flex-direction: column;
 .empty { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 36px 28px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .empty h3 { font-family: var(--font-display); font-weight: 400; font-size: 28px; }
 .empty.err { border-color: #b3261e; }
+
+.display { font-family: var(--font-display); font-weight: 400; }
+.link-btn { background: none; border: 0; padding: 8px 0; min-height: 44px; font-size: 14px; font-weight: 600; text-decoration: underline; cursor: pointer; color: var(--link); }
+.fbar { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 24px; display: flex; flex-direction: column; gap: 18px; }
+.fbar-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.fbar-head h2 { font-size: 30px; }
+.fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 20px; }
+.fcell { display: flex; flex-direction: column; gap: 10px; min-width: 0; align-self: start; }
+.fin { width: 100%; min-height: 48px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line-strong); background: var(--bg); color: var(--ink); font-size: 15px; font-weight: 600; }
+.fin:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.applied { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pill { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 4px 0 14px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 13px; font-weight: 600; }
+.pill button { width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(255,255,255,0.25); color: #fff; cursor: pointer; font-size: 16px; line-height: 1; padding: 0; }
+.pm-head { background: var(--hero-bg); color: var(--hero-ink); padding: 28px 28px 24px; border-radius: 28px 28px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.pm-head h2 { font-family: var(--font-display); font-weight: 400; font-size: 32px; line-height: 1.1; margin: 0; padding-right: 90px; }
+.pm-head p { margin: 0; font-size: 14.5px; line-height: 1.4; opacity: 0.9; }
+dialog.pm .detail { border-top: 0; }
+a.email-link { color: var(--link); overflow-wrap: anywhere; }
 @media (max-width: 700px) { .r-end { margin-left: 0; } }
 </style>
-<style nonce="__NONCE__">
-/* ---- Staff notes (shared by both pages) ---- */
-.notes { border-top: 1px solid var(--line); padding-top: 12px; }
-.nt-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--ink); font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; text-align: left; cursor: pointer; }
-.nt-head svg { transition: transform 0.15s; flex: none; }
-.nt-head[aria-expanded="true"] svg { transform: rotate(180deg); }
-.nt-body { display: flex; flex-direction: column; gap: 14px; margin-top: 6px; }
-.nt-hint { font-size: 13px; line-height: 1.45; color: var(--ink-soft); margin: 0; }
-.nt-err { font-size: 13.5px; font-weight: 600; color: #b3261e; margin: 0; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .nt-err { color: #ff9b97; } }
-.nt-form { display: flex; flex-direction: column; gap: 8px; }
-.nt-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.nt-form select, .nt-form input, .nt-form textarea { font: inherit; font-size: 14.5px; color: var(--ink); background: var(--bg); border: 1px solid var(--line-strong); border-radius: 10px; padding: 8px 10px; min-height: 40px; max-width: 100%; }
-.nt-form textarea { width: 100%; min-height: 76px; resize: vertical; line-height: 1.45; }
-.nt-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line-strong); background: transparent; color: var(--ink); font-size: 14px; font-weight: 600; cursor: pointer; }
-.nt-btn.primary { border: 0; background: var(--accent); color: var(--accent-ink); }
-.nt-btn.danger { color: #b3261e; }
-.nt-btn:disabled { opacity: 0.6; cursor: default; }
-.nt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
-.nt-item { display: flex; gap: 10px; align-items: flex-start; }
-.nt-badge { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 800; letter-spacing: 0.02em; }
-.nt-main { min-width: 0; flex: 1; }
-.nt-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: var(--ink-soft); }
-.nt-meta b { color: var(--ink); font-weight: 700; }
-.nt-text { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14.5px; line-height: 1.5; }
-.nt-del { margin-left: auto; border: 0; background: transparent; color: var(--ink-soft); font-size: 13px; font-weight: 600; text-decoration: underline; cursor: pointer; padding: 6px 4px; min-height: 32px; }
-</style>
+<!--SHARED_CSS-->
 </head>
 <body>
 
@@ -343,152 +338,26 @@ main { max-width: 1392px; margin: 0 auto; display: flex; flex-direction: column;
     <div class="tries" id="tries"><span>Try</span></div>
   </section>
 
+  <section class="fbar" aria-label="Filter alumni">
+    <div class="fbar-head"><h2 class="display">Filters</h2><button type="button" class="link-btn" id="clear-filters" hidden>Clear filters</button></div>
+    <div class="fgrid">
+      <div class="fcell"><h3 class="flt-title">Location</h3><label class="sr" for="loc">Location</label><input class="fin" id="loc" type="text" placeholder="City, state or country" autocomplete="off" maxlength="100"></div>
+      <div class="fcell"><h3 class="flt-title">Speaker status</h3><label class="sr" for="status">Speaker status</label>
+        <select class="fin" id="status"><option value="all">Everyone</option><option value="speaker">Open to speaking</option><option value="non">Not on the speaker list</option></select></div>
+      <div id="fdrops" style="display:contents"></div>
+    </div>
+    <div class="applied" id="applied" aria-label="Applied filters" hidden></div>
+  </section>
+
   <section aria-label="Results" style="display:flex;flex-direction:column;gap:16px">
     <div class="res-head"><h2 id="count">Loading…</h2><span class="soft" id="order"></span></div>
-    <p class="soft">Shows every alumnus, whether or not they are willing to speak. Open a row to see the full profile.</p>
+    <p class="soft">Shows every alumnus, whether or not they are willing to speak. Choose a row to open the full profile.</p>
     <div id="out"></div>
   </section>
 </main>
+<dialog class="pm" id="profile-dialog" aria-label="Alumni profile"></dialog>
 
-<script nonce="__NONCE__">
-// Staff notes: shared by everyone who signs in, saved in the database, shown newest first.
-// Names are chosen from a list (or typed) and are not verified. Only the chosen name is remembered in this browser.
-var Notes = (function () {
-  'use strict';
-  var state = { loaded: false, error: '', byId: {}, names: [] };
-  var open = {}, drafts = {}, confirming = {}, busy = {}, errors = {};
-  var who = ''; try { who = localStorage.getItem('sb_staff_name') || ''; } catch (e) { who = ''; }
-  function saveWho() { try { localStorage.setItem('sb_staff_name', who); } catch (e) { /* storage blocked: the name just is not remembered */ } }
-
-  function h(tag, props) {
-    var n = document.createElement(tag); props = props || {};
-    Object.keys(props).forEach(function (k) {
-      if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else n.setAttribute(k, props[k]);
-    });
-    for (var i = 2; i < arguments.length; i++) { var c = arguments[i]; if (c) n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); }
-    return n;
-  }
-  function chevron() {
-    var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    s.setAttribute('width', '16'); s.setAttribute('height', '16'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none');
-    s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '2.2'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.setAttribute('aria-hidden', 'true');
-    var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', 'm6 9 6 6 6-6'); s.appendChild(p); return s;
-  }
-  function call(path, method, body) {
-    var opts = { method: method, credentials: 'same-origin' };
-    if (body) { opts.headers = { 'Content-Type': 'application/json' }; opts.body = JSON.stringify(body); }
-    return fetch(path, opts).then(function (res) {
-      if (res.status === 401) { location.reload(); throw new Error('Please sign in again'); }
-      return res.json().then(function (d) { if (!res.ok) throw new Error(d.error || 'Something went wrong'); return d; }, function () { throw new Error('Something went wrong'); });
-    });
-  }
-  // Same name -> same colour. The lightness is low enough for white text.
-  function colour(name) { var n = 0; for (var i = 0; i < name.length; i++) n = (n * 31 + name.charCodeAt(i)) % 360; return 'hsl(' + n + ', 52%, 36%)'; }
-  function initials(name) {
-    var parts = name.trim().split(/\s+/).filter(Boolean); if (!parts.length) return '?';
-    return (parts[0].charAt(0) + (parts.length > 1 ? parts[parts.length - 1].charAt(0) : '')).toUpperCase();
-  }
-  function when(iso) {
-    var d = new Date(iso); if (isNaN(d)) return { short: '', full: '' };
-    return { short: d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }), full: d.toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' }) };
-  }
-
-  function load(done) {
-    call('/api/notes', 'GET').then(function (d) {
-      state.byId = {}; state.names = d.names || [];
-      (d.notes || []).forEach(function (n) { (state.byId[n.response_id] = state.byId[n.response_id] || []).push(n); });
-      state.loaded = true; state.error = '';
-    }).catch(function (e) { state.error = 'Could not load notes. ' + (e.message || ''); })
-      .then(function () { if (done) done(); });
-  }
-
-  function section(id) {
-    var box = h('div', { class: 'notes' });
-    function draw() {
-      box.textContent = '';
-      var list = state.byId[id] || [], isOpen = !!open[id];
-      var label = state.loaded ? 'Notes (' + list.length + ')' : 'Notes';
-      var head = h('button', { type: 'button', class: 'nt-head', 'aria-expanded': String(isOpen) }, chevron(), label);
-      head.addEventListener('click', function () { open[id] = !isOpen; draw(); });
-      box.appendChild(head);
-      if (!isOpen) return;
-      var body = h('div', { class: 'nt-body' }); box.appendChild(body);
-      if (state.error) { body.appendChild(h('p', { class: 'nt-err', role: 'alert', text: state.error })); return; }
-      if (!state.loaded) { body.appendChild(h('p', { class: 'nt-hint', text: 'Loading notes…' })); return; }
-      body.appendChild(h('p', { class: 'nt-hint', text: 'Shared with all staff, never shown to alumni. Names are not verified.' }));
-      body.appendChild(form());
-      if (list.length) {
-        var ul = h('ul', { class: 'nt-list' });
-        list.forEach(function (n) {
-          var t = when(n.created_at), del;
-          if (confirming[n.id]) {
-            del = h('span', { class: 'nt-meta', style: 'margin-left:auto' }, 'Delete this note? ',
-              btn('Yes, delete', 'nt-btn danger', function () { remove(n); }), btn('Cancel', 'nt-btn', function () { confirming[n.id] = false; draw(); }));
-          } else {
-            del = btn('Delete', 'nt-del', function () { confirming[n.id] = true; draw(); }); del.setAttribute('aria-label', 'Delete note by ' + n.author);
-          }
-          ul.appendChild(h('li', { class: 'nt-item' },
-            h('span', { class: 'nt-badge', style: 'background:' + colour(n.author), 'aria-hidden': 'true', text: initials(n.author) }),
-            h('div', { class: 'nt-main' },
-              h('div', { class: 'nt-meta' }, h('b', { text: n.author }), h('span', { title: t.full, text: t.short }), del),
-              h('p', { class: 'nt-text', text: n.body }))));
-        });
-        body.appendChild(ul);
-      } else {
-        body.appendChild(h('p', { class: 'nt-hint', text: 'No notes yet.' }));
-      }
-    }
-    function btn(text, cls, fn) { var b = h('button', { type: 'button', class: cls, text: text }); b.addEventListener('click', fn); return b; }
-    function remove(n) {
-      call('/api/notes/delete', 'POST', { id: n.id }).then(function () {
-        state.byId[id] = (state.byId[id] || []).filter(function (x) { return x.id !== n.id; }); confirming[n.id] = false; errors[id] = '';
-      }).catch(function (e) { errors[id] = e.message; confirming[n.id] = false; }).then(draw);
-    }
-    function form() {
-      var f = h('div', { class: 'nt-form' }), names = state.names, select = null;
-      var other = h('input', { type: 'text', 'aria-label': 'Your name', placeholder: 'Your name', maxlength: '60', autocomplete: 'off' });
-      if (names.length) {
-        select = h('select', { 'aria-label': 'Who is writing this note' }, h('option', { value: '', text: 'Select your name' }));
-        names.forEach(function (nm) { select.appendChild(h('option', { value: nm, text: nm })); });
-        select.appendChild(h('option', { value: '__other', text: 'Someone else…' }));
-        select.value = names.indexOf(who) !== -1 ? who : (who ? '__other' : '');
-        other.value = names.indexOf(who) === -1 ? who : '';
-        other.hidden = select.value !== '__other';
-        select.addEventListener('change', function () {
-          other.hidden = select.value !== '__other';
-          if (select.value && select.value !== '__other') { who = select.value; saveWho(); }
-          if (!other.hidden) other.focus();
-        });
-      } else { other.value = who; }
-      var ta = h('textarea', { 'aria-label': 'Note', placeholder: 'Add a note for other staff (2000 characters at most)', maxlength: '2000', rows: '3' });
-      ta.value = drafts[id] || '';
-      ta.addEventListener('input', function () { drafts[id] = ta.value; });
-      var add = h('button', { type: 'button', class: 'nt-btn primary', text: busy[id] ? 'Saving…' : 'Add note' });
-      if (busy[id]) add.disabled = true;
-      add.addEventListener('click', function () {
-        var author = (select && select.value && select.value !== '__other') ? select.value : other.value.trim(), text = ta.value.trim();
-        if (!author) { errors[id] = 'Choose or type your name first.'; draw(); return; }
-        if (!text) { errors[id] = 'Write something first.'; draw(); return; }
-        busy[id] = true; errors[id] = ''; drafts[id] = ta.value; draw();
-        call('/api/notes', 'POST', { response_id: id, author: author, body: text }).then(function (d) {
-          who = d.note.author; saveWho(); drafts[id] = ''; state.byId[id] = [d.note].concat(state.byId[id] || []);
-          if (!state.names.some(function (x) { return x.toLowerCase() === who.toLowerCase(); })) { // a new name: offer it to everyone from now on
-            state.names.push(who); state.names.sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
-          }
-        }).catch(function (e) { errors[id] = e.message; }).then(function () { busy[id] = false; draw(); });
-      });
-      f.appendChild(h('div', { class: 'nt-row' }, select, other));
-      f.appendChild(ta);
-      if (errors[id]) f.appendChild(h('p', { class: 'nt-err', role: 'alert', text: errors[id] }));
-      f.appendChild(add);
-      return f;
-    }
-    draw();
-    return box;
-  }
-  return { load: load, section: section };
-})();
-</script>
+<!--SHARED_JS-->
 <script nonce="__NONCE__">
 (function () {
   'use strict';
@@ -496,12 +365,18 @@ var Notes = (function () {
   var TOPIC = ['expertise_areas', 'story_angles', 'industry', 'project_domain', 'interests'];
   var SKILL = ['skills', 'project_built_with'];
   var LANG = ['languages'];
-  var SPEAK = ['speaking_types', 'audiences'];
+  var SPEAK = ['speaking_types', 'audiences', 'interview_experience', 'career_stage'];
   var HIDDEN = ['availability', 'speaker_interest']; // shown elsewhere, or not useful as tags
+  // The filter dropdowns use the same groups as the Speaker Bureau page.
+  var GROUPS = [
+    { key: 'topics', label: 'Topics' }, { key: 'career', label: 'Career level' }, { key: 'skills', label: 'Skills' },
+    { key: 'languages', label: 'Languages' }, { key: 'audiences', label: 'Audience' }, { key: 'types', label: 'Speaking experience' }
+  ];
+  var sel = {}, OPTS = {}, loc = '', status = 'all';
+  GROUPS.forEach(function (g) { sel[g.key] = []; OPTS[g.key] = { tags: [], counts: {} }; });
 
   var ALUMNI = [], BY_ID = {}, loaded = false, error = '';
   var q = '';
-  var openId = '';      // the one row that is open; opening another closes it
   // The shortlist is shared by both tabs through this browser tab's sessionStorage. Only the alum IDs are kept (random codes);
   // names and emails are never saved, and each page looks them up from the server again.
   function loadShortlistIds() { try { var v = JSON.parse(sessionStorage.getItem('sb_shortlist') || '[]'); return Array.isArray(v) ? v.filter(function (x) { return typeof x === 'string'; }) : []; } catch (e) { return []; } }
@@ -554,9 +429,9 @@ var Notes = (function () {
       project: text(p.project), bio: text(p.since_technovation),
       isSpeaker: !!row.is_speaker, availability: text(row.availability),
       topics: tagsOf(row, TOPIC), skills: tagsOf(row, SKILL), languages: tagsOf(row, LANG),
-      types: tagsOf(row, ['speaking_types']), audiences: tagsOf(row, ['audiences']), other: tagsOf(row, other)
+      types: tagsOf(row, ['speaking_types', 'interview_experience']), audiences: tagsOf(row, ['audiences']), career: tagsOf(row, ['career_stage']), other: tagsOf(row, other)
     };
-    a.tagsAll = a.topics.concat(a.skills, a.languages, a.types, a.audiences, a.other);
+    a.tagsAll = a.topics.concat(a.skills, a.languages, a.types, a.audiences, a.career, a.other);
     return a;
   }
 
@@ -590,9 +465,23 @@ var Notes = (function () {
     });
     return { hits: hits, tagHits: tagHits };
   }
+  function hasTag(list, t) { var l = t.toLowerCase(); return list.some(function (x) { return x.toLowerCase() === l; }); }
+  function filtersOn() { return GROUPS.some(function (g) { return sel[g.key].length; }) || !!loc.trim() || status !== 'all'; }
+  // Inside one dropdown a person needs any of the chosen tags. Across dropdowns they need all of them.
+  function passes(a) {
+    for (var i = 0; i < GROUPS.length; i++) {
+      var k = GROUPS[i].key;
+      if (sel[k].length && !sel[k].some(function (t) { return hasTag(a[k], t); })) return false;
+    }
+    if (status === 'speaker' && !a.isSpeaker) return false;
+    if (status === 'non' && a.isSpeaker) return false;
+    var lk = keywords(loc);
+    if (lk.length && !lk.every(function (w) { return inPlace(a.place, w); })) return false;
+    return true;
+  }
   function compute() {
     var kws = keywords(q);
-    var rows = ALUMNI.map(function (a) { return { a: a, m: matchOf(a, kws) }; });
+    var rows = ALUMNI.filter(passes).map(function (a) { return { a: a, m: matchOf(a, kws) }; });
     if (kws.length) rows = rows.filter(function (r) { return r.m.hits.length > 0; });
     rows.sort(function (x, y) { return (y.m.hits.length - x.m.hits.length) || x.a.name.localeCompare(y.a.name); });
     return { kws: kws, rows: rows };
@@ -634,38 +523,102 @@ var Notes = (function () {
       out.appendChild(el('div', { class: 'empty err', role: 'alert' }, el('h3', { text: 'Could not load alumni' }), el('p', { class: 'help', text: error }))); return; }
     if (!loaded) { count.textContent = 'Loading…'; order.textContent = ''; return; }
     var res = compute(), total = ALUMNI.length;
-    count.textContent = res.kws.length ? res.rows.length + ' of ' + total + ' alumni match' : 'All ' + total + ' alumni';
+    count.textContent = (res.kws.length || filtersOn()) ? res.rows.length + ' of ' + total + ' alumni match' : 'All ' + total + ' alumni';
     order.textContent = res.kws.length ? 'Most keywords matched first, then A to Z' : 'A to Z';
     if (!total) { out.appendChild(el('div', { class: 'empty' }, el('h3', { text: 'No alumni yet' }), el('p', { class: 'help', text: 'Nobody has filled in the intake form yet.' }))); return; }
     if (!res.rows.length) {
-      out.appendChild(el('div', { class: 'empty' }, el('h3', { text: 'No alumni match those words' }),
-        el('p', { class: 'help', text: 'Try fewer words, or a different spelling. Words can match names, roles, places, projects, answers and tags.' }),
-        el('button', { type: 'button', class: 'ghost', text: 'Show all alumni', on: { click: function () { setQuery(''); document.getElementById('q').focus(); } } })));
+      out.appendChild(el('div', { class: 'empty' }, el('h3', { text: 'No alumni match those words and filters' }),
+        el('p', { class: 'help', text: 'Try fewer words or filters, or a different spelling. Words can match names, roles, places, projects, answers and tags.' }),
+        el('button', { type: 'button', class: 'ghost', text: 'Show all alumni', on: { click: function () { clearAll(); document.getElementById('q').focus(); } } })));
       return;
     }
     var list = el('div', { class: 'list' });
     res.rows.forEach(function (r) {
-      var a = r.a, isOpen = openId === a.id;
-      var panelId = 'profile-' + a.id.replace(/[^a-z0-9-]/gi, '');
+      var a = r.a;
       var why = res.kws.length ? 'Matched ' + r.m.hits.map(function (h) { return '“' + h.kw + '” in ' + h.where; }).join(', ') : '';
-      var btn = el('button', { type: 'button', class: 'rowbtn', 'aria-expanded': String(isOpen), 'aria-controls': panelId },
+      var btn = el('button', { type: 'button', class: 'rowbtn', 'aria-haspopup': 'dialog', 'data-alum': a.id },
         el('span', { class: 'r-name' }, el('span', { class: 'nm', text: a.name }),
           el('span', { class: 'sub', text: a.role || 'Role not given' }), why ? el('span', { class: 'why', text: why }) : null),
         el('span', { class: 'r-place' }, el('b', { text: a.place || 'Location not given' }), el('span', { text: a.cohort ? 'Technovation ' + a.cohort : '' })),
         el('span', { class: 'r-email', text: a.email }),
         el('span', { class: 'r-end' }, res.kws.length ? el('span', { class: 'bubble', text: r.m.hits.length + ' of ' + res.kws.length + (res.kws.length === 1 ? ' keyword' : ' keywords') }) : null,
-          el('span', { class: 'toggle' }, isOpen ? 'Hide profile' : 'Show profile', chevron())));
-      btn.addEventListener('click', function () { openId = isOpen ? '' : a.id; render(); var again = document.querySelector('[aria-controls="' + panelId + '"]'); if (again) again.focus(); });
-      list.appendChild(el('article', { class: 'alum' + (isOpen ? ' open' : '') }, btn, isOpen ? detail(r, panelId) : null));
+          el('span', { class: 'toggle', text: 'View profile' })));
+      btn.addEventListener('click', function () { openProfile(a.id); });
+      list.appendChild(el('article', { class: 'alum' }, btn));
     });
     out.appendChild(list);
     renderShortlist();
   }
 
+  // ---- profile pop-up ----
+  var openId = '';
+  function renderModal(focusAdd) {
+    var dlg = document.getElementById('profile-dialog'), a = BY_ID[openId]; if (!a) return;
+    var scroll = dlg.open ? dlg.scrollTop : 0;
+    dlg.textContent = '';
+    dlg.appendChild(el('button', { type: 'button', class: 'pm-close', text: 'Close', 'aria-label': 'Close profile', on: { click: function () { dlg.close(); } } }));
+    dlg.appendChild(el('div', { class: 'pm-head' }, el('h2', { id: 'pm-title', text: a.name }), el('p', { text: a.role || 'Role not given' }),
+      el('p', { text: [a.place || 'Location not given', a.cohort ? 'Technovation ' + a.cohort : ''].filter(Boolean).join(' · ') })));
+    dlg.setAttribute('aria-labelledby', 'pm-title'); dlg.removeAttribute('aria-label');
+    var d = detail({ a: a, m: matchOf(a, keywords(q)) }, 'profile-body');
+    d.appendChild(el('a', { class: 'email-link', href: 'mailto:' + a.email, text: a.email }));
+    dlg.appendChild(d);
+    dlg.scrollTop = scroll;
+    if (focusAdd) { var add = dlg.querySelector('.solid'); if (add) add.focus(); }
+  }
+  function openProfile(id) {
+    openId = id; var dlg = document.getElementById('profile-dialog');
+    renderModal(false); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0;
+  }
+  document.getElementById('profile-dialog').addEventListener('click', function (e) { if (e.target === this) this.close(); });
+  document.getElementById('profile-dialog').addEventListener('close', function () {
+    var id = openId; openId = '';
+    var again = [].filter.call(document.querySelectorAll('[data-alum]'), function (n) { return n.dataset.alum === id; })[0];
+    if (again) again.focus();
+  });
+
+  // ---- filters ----
+  function buildOptions() {
+    GROUPS.forEach(function (g) {
+      var seen = {}, counts = {};
+      ALUMNI.forEach(function (a) { a[g.key].forEach(function (t) { var k = t.toLowerCase(); if (!seen[k]) seen[k] = t; counts[seen[k]] = (counts[seen[k]] || 0) + 1; }); });
+      OPTS[g.key] = { counts: counts, tags: Object.keys(counts).sort(function (x, y) { return counts[y] - counts[x] || x.localeCompare(y); }) };
+    });
+  }
+  function toggleTag(k, t) {
+    var i = -1; sel[k].forEach(function (x, n) { if (x.toLowerCase() === t.toLowerCase()) i = n; });
+    if (i === -1) sel[k].push(t); else sel[k].splice(i, 1);
+    openId = ''; renderFilters(); render();
+  }
+  function renderFilters() {
+    var host = document.getElementById('fdrops'); host.textContent = '';
+    GROUPS.forEach(function (g) {
+      if (!OPTS[g.key].tags.length && !sel[g.key].length) return;
+      host.appendChild(el('div', { class: 'fcell' }, el('h3', { class: 'flt-title', text: g.label }),
+        SearchSelect.make({ id: g.key, label: g.label, options: OPTS[g.key].tags, selected: sel[g.key], counts: OPTS[g.key].counts, onToggle: function (t) { toggleTag(g.key, t); } })));
+    });
+    var ap = document.getElementById('applied'); ap.textContent = '';
+    function pill(label, remove) { ap.appendChild(el('span', { class: 'pill' }, label, el('button', { type: 'button', 'aria-label': 'Remove filter ' + label, text: '×', on: { click: remove } }))); }
+    GROUPS.forEach(function (g) { sel[g.key].forEach(function (t) { pill(t, function () { toggleTag(g.key, t); }); }); });
+    if (loc.trim()) pill('Location: ' + loc.trim(), function () { loc = ''; document.getElementById('loc').value = ''; renderFilters(); render(); });
+    if (status !== 'all') pill(status === 'speaker' ? 'Open to speaking' : 'Not on the speaker list', function () { status = 'all'; document.getElementById('status').value = 'all'; renderFilters(); render(); });
+    ap.hidden = !ap.children.length;
+    document.getElementById('clear-filters').hidden = !filtersOn();
+  }
+  function clearAll() {
+    GROUPS.forEach(function (g) { sel[g.key] = []; }); loc = ''; status = 'all'; q = ''; openId = '';
+    document.getElementById('loc').value = ''; document.getElementById('status').value = 'all'; document.getElementById('q').value = '';
+    renderFilters(); render();
+  }
+  document.getElementById('loc').addEventListener('input', function (e) { loc = e.target.value; openId = ''; renderFilters(); render(); });
+  document.getElementById('status').addEventListener('change', function (e) { status = e.target.value; openId = ''; renderFilters(); render(); });
+  document.getElementById('clear-filters').addEventListener('click', function () { var keep = q; clearAll(); q = keep; document.getElementById('q').value = keep; render(); });
+
   // ---- shortlist (this tab only) ----
   function toggleShortlist(id) {
     var i = shortlist.indexOf(id); if (i === -1) shortlist.push(id); else shortlist.splice(i, 1);
     storeShortlistIds(shortlist); render(); renderShortlist();
+    if (openId) renderModal(true);
   }
   function renderShortlist() {
     document.getElementById('shortlist-count').textContent = shortlist.length;
@@ -699,7 +652,7 @@ var Notes = (function () {
   });
 
   renderShortlist(); render();
-  Notes.load(function () { render(); });
+  Notes.load(function () { render(); if (openId && document.getElementById('profile-dialog').open) renderModal(false); });
   fetch('/api/alumni', { credentials: 'same-origin' })
     .then(function (res) {
       if (res.status === 401) { location.reload(); throw new Error('signed out'); }
@@ -707,7 +660,7 @@ var Notes = (function () {
     })
     .then(function (d) {
       ALUMNI = (d.alumni || []).map(prepare); ALUMNI.forEach(function (a) { BY_ID[a.id] = a; });
-      loaded = true; render(); renderShortlist();
+      buildOptions(); loaded = true; renderFilters(); render(); renderShortlist();
     })
     .catch(function (e) { error = (e && e.message) || 'Could not load alumni'; render(); });
 })();
