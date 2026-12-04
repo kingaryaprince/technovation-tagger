@@ -182,10 +182,12 @@ footer.note { max-width: 1392px; margin: 0 auto; padding-block: 0 32px; font-siz
 /* Start here: the filters are the first step, so they are drawn first and highlighted until something is chosen. */
 aside.filters.start { border: 2px solid var(--sky); box-shadow: 0 0 0 5px color-mix(in srgb, var(--sky) 35%, transparent); }
 .filters-head { flex-wrap: wrap; }
-.filters-head .start-here { margin-right: auto; margin-left: 4px; }
 .group.loc { background: var(--bg); border: 1px solid var(--line-strong); border-radius: 18px; padding: 16px; }
-.steps { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 18px 0 0; padding: 0; list-style: none; font-size: 14.5px; font-weight: 600; }
-.steps li { display: flex; align-items: center; gap: 8px; }
+.steps { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; font-size: 14.5px; font-weight: 600; max-width: 340px; }
+.steps li { display: flex; align-items: center; gap: 10px; }
+.steps b { flex: none; }
+.field.start { box-shadow: 0 0 0 3px var(--sky), 0 0 0 8px color-mix(in srgb, var(--sky) 35%, transparent); }
+.sky-em { background: var(--sky); color: var(--lime-ink); padding: 1px 8px; border-radius: 6px; font-weight: 700; white-space: nowrap; }
 .steps b { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--lime); color: var(--lime-ink); font-size: 13px; }
 .tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid var(--hero-line); align-self: flex-start; }
 .tabs button { min-height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: transparent; color: var(--hero-ink); font-size: 15px; font-weight: 600; cursor: pointer; }
@@ -267,8 +269,8 @@ table.cmp tr.diff td { background: transparent; }
 
   <section class="hero">
     <div class="hero-top">
-      <div><p class="eyebrow">Speaker bureau</p><h1>Find the right <em>voice</em> for your event.</h1>
-        <ol class="steps" aria-label="How it works"><li><b aria-hidden="true">1</b>Search filters or select with the left bar</li><li><b aria-hidden="true">2</b>Optional: Narrow by searching a keyword</li><li><b aria-hidden="true">3</b>Compare and shortlist</li></ol></div>
+      <div><p class="eyebrow">Speaker bureau</p><h1>Find the right <em>voice</em> for your event.</h1></div>
+      <ol class="steps" aria-label="How it works"><li><b aria-hidden="true">1</b>Search filters or select with the left bar</li><li><b aria-hidden="true">2</b>Optional: Narrow by searching a keyword</li><li><b aria-hidden="true">3</b>Compare and shortlist</li></ol>
     </div>
     <div class="tabs" role="tablist" aria-label="Search type">
       <button type="button" role="tab" id="tab-search" aria-selected="true" aria-controls="pane-search">Search</button>
@@ -302,7 +304,7 @@ table.cmp tr.diff td { background: transparent; }
   <div class="cols" id="cols">
     <button type="button" class="filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filters"><span id="filters-label">Filters</span></button>
     <aside class="filters start" id="filters" aria-label="Filters">
-      <div class="filters-head"><h2 class="display">Filters</h2><span class="start-here" id="start-here">Start here</span><button type="button" class="link-btn" id="clear-all">Clear all</button></div>
+      <div class="filters-head"><h2 class="display">Filters</h2><button type="button" class="link-btn" id="clear-all">Clear all</button></div>
       <section class="group loc">
         <h3 class="flt-title">Location and travel</h3>
         <label class="sr" for="place">Event location</label>
@@ -545,7 +547,7 @@ table.cmp tr.diff td { background: transparent; }
     document.getElementById('radius').disabled = noPlace; // the slider only means something with a place; Virtual can always be switched
     var none = !criteria(applied).length && noPlace && !applied.keyword.trim();
     document.getElementById('filters').classList.toggle('start', none);
-    document.getElementById('start-here').hidden = !none;
+    document.getElementById('field').classList.toggle('start', none);
   }
   function renderApplied() {
     var host = document.getElementById('applied'); host.textContent = '';
@@ -652,7 +654,7 @@ table.cmp tr.diff td { background: transparent; }
       return;
     }
     if (result.total === 0) {
-      host.appendChild(el('div', { class: 'empty' }, el('h3', { text: 'Start with the filters' }), el('p', { class: 'help', text: 'Choose at least one topic, skill or career level, or add a location. Each match adds a point, and people are listed with the most points first. Or use the Plain English tab above.' }),
+      host.appendChild(el('div', { class: 'empty' }, el('h3', { text: 'Start with the filters' }), el('p', { class: 'help' }, 'Choose at least one filter using either the ', el('span', { class: 'sky-em', text: 'search bar' }), ' or the ', el('span', { class: 'sky-em', text: 'filter panel' }), '. Each match adds a point, and people are listed with the most points first. Or use the Plain English tab above.'),
         el('button', { type: 'button', class: 'btn-solid', style: 'align-self:flex-start', text: 'Choose filters', on: { click: goToFilters } })));
       return;
     }
