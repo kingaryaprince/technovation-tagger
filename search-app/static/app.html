@@ -63,7 +63,7 @@ header.top { display: flex; flex-wrap: wrap; align-items: center; justify-conten
 .brand i { font-family: var(--font-display); font-size: 24px; }
 .pill-dark { background: var(--hero-bg); color: var(--hero-ink); font-size: 12px; font-weight: 700; letter-spacing: 0.05em; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); }
 nav.primary { display: flex; flex-wrap: wrap; gap: 8px; }
-nav.primary a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; color: var(--link); font-size: 15px; font-weight: 500; text-decoration: none; }
+nav.primary a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; color: var(--ink); font-size: 15px; font-weight: 500; text-decoration: none; }
 nav.primary .soon { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px; border-radius: 999px; color: var(--ink-soft); opacity: 0.7; font-size: 15px; font-weight: 500; cursor: default; }
 nav.primary .soon small { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; border: 1px solid var(--line-strong); border-radius: 999px; padding: 1px 7px; }
 nav.primary a[aria-current="page"] { background: var(--line); font-weight: 700; color: var(--ink); }
@@ -113,7 +113,7 @@ aside.filters { flex: 1 1 300px; max-width: 360px; background: var(--surface); b
 select.field { width: 100%; min-height: 48px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line-strong); background: var(--bg); font-size: 15px; font-weight: 600; }
 .radius-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 600; }
 .radius-row output { font-family: var(--font-display); font-style: italic; font-size: 24px; font-weight: 400; white-space: nowrap; }
-input[type="range"] { width: 100%; height: 32px; margin: 0; accent-color: var(--accent); }
+input[type="range"] { width: 100%; height: 32px; margin: 0; accent-color: var(--sky); }
 .help { font-size: 13px; line-height: 1.45; color: var(--ink-soft); }
 .btn-solid { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 18px; border-radius: 12px; border: 0; background: var(--btn); color: var(--btn-ink); font-size: 16px; font-weight: 600; cursor: pointer; }
 
@@ -125,6 +125,8 @@ section.results { flex: 999 1 460px; min-width: 0; display: flex; flex-direction
 .sort select { min-height: 48px; min-width: 240px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line-strong); background: var(--bg); font-size: 15px; font-weight: 600; }
 .applied { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 0 4px; }
 .pill { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 4px 0 14px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 13px; font-weight: 600; }
+.pill.sky { background: var(--sky); color: var(--lime-ink); }
+.pill.sky button { background: rgba(10, 9, 10, 0.15); color: var(--lime-ink); }
 .pill button { width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(255,255,255,0.25); color: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
 
 article.card { cursor: pointer; background: var(--surface); border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 16px; border: 2px solid var(--line); }
@@ -149,7 +151,7 @@ article.card.selected { border-color: var(--ink); }
 .fact-value { font-size: 14.5px; line-height: 1.45; margin-top: 4px; }
 .tag { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--bg); border: 1px solid var(--line); }
 .tag.hit { background: var(--lime); color: var(--lime-ink); border-color: var(--lime); }
-.tag.miss { background: transparent; border: 1px dashed var(--line-strong); }
+.tag.miss { background: transparent; border: 1px dashed var(--coral); }
 .facts { display: flex; flex-direction: column; gap: 14px; }
 .facts-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px 32px; }
 .card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
@@ -266,7 +268,7 @@ table.cmp tr.diff td { background: transparent; }
   <section class="hero">
     <div class="hero-top">
       <div><p class="eyebrow">Speaker bureau</p><h1>Find the right <em>voice</em> for your event.</h1>
-        <ol class="steps" aria-label="How it works"><li><b aria-hidden="true">1</b>Choose filters on the left</li><li><b aria-hidden="true">2</b>Optional: narrow by keyword</li><li><b aria-hidden="true">3</b>Compare and shortlist</li></ol></div>
+        <ol class="steps" aria-label="How it works"><li><b aria-hidden="true">1</b>Search filters or select with the left bar</li><li><b aria-hidden="true">2</b>Optional: Narrow by searching a keyword</li><li><b aria-hidden="true">3</b>Compare and shortlist</li></ol></div>
     </div>
     <div class="tabs" role="tablist" aria-label="Search type">
       <button type="button" role="tab" id="tab-search" aria-selected="true" aria-controls="pane-search">Search</button>
@@ -277,7 +279,7 @@ table.cmp tr.diff td { background: transparent; }
         <label class="sr" for="kw">Search by name, topic or keyword</label>
         <div class="combo">
           <div class="field" id="field">
-            <input id="kw" type="text" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list" placeholder="Optional: type a tag, a name, or a keyword in a bio" autocomplete="off" enterkeyhint="search">
+            <input id="kw" type="text" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list" placeholder="Type a tag, a name, or a keyword in a bio" autocomplete="off" enterkeyhint="search">
           </div>
           <ul class="suggest" id="sugg" role="listbox" aria-label="Matching tags" hidden></ul>
         </div>
@@ -548,11 +550,11 @@ table.cmp tr.diff td { background: transparent; }
   function renderApplied() {
     var host = document.getElementById('applied'); host.textContent = '';
     host.appendChild(el('span', { class: 'group-label', text: 'Applied', style: 'margin-right:4px' }));
-    function pill(label, remove) {
-      host.appendChild(el('span', { class: 'pill' }, label, el('button', { type: 'button', 'aria-label': 'Remove filter ' + label, on: { click: remove } }, icon(CLOSE))));
+    function pill(label, remove, cls) {
+      host.appendChild(el('span', { class: 'pill' + (cls ? ' ' + cls : '') }, label, el('button', { type: 'button', 'aria-label': 'Remove filter ' + label, on: { click: remove } }, icon(CLOSE))));
     }
     FIELD_KEYS.forEach(function (k) { applied[k].forEach(function (t) { pill(t, function () { applied[k].splice(applied[k].indexOf(t), 1); draft = copy(applied); refresh(); }); }); });
-    if (applied.place.trim()) pill(locLabel(applied) + (applied.virtual ? ', virtual included' : ', in person only'), function () { applied.place = ''; draft = copy(applied); refresh(); });
+    if (applied.place.trim()) pill(locLabel(applied) + (applied.virtual ? ', virtual included' : ', in person only'), function () { applied.place = ''; draft = copy(applied); refresh(); }, 'sky');
     if (!applied.virtual && !applied.place.trim()) pill('Virtual speakers off (counts once you add a location)', function () { applied.virtual = true; draft = copy(applied); refresh(); });
     if (applied.strict) pill('Strict match', function () { applied.strict = false; draft = copy(applied); refresh(); });
     if (applied.keyword.trim()) pill('Keyword: ' + applied.keyword.trim(), function () { applied.keyword = ''; draft = copy(applied); document.getElementById('kw').value = ''; refresh(); });
@@ -758,7 +760,7 @@ table.cmp tr.diff td { background: transparent; }
       var nameBtn = el('button', { type: 'button', class: 'name-btn', style: 'font-weight:700', 'aria-expanded': String(open), 'aria-controls': 'sl-' + id,
         title: open ? 'Hide profile' : 'Show profile', on: { click: function () { expandedId = open ? '' : id; focusKey = 'sl|' + id; refresh(); } } }, el('span', { class: 'chev', 'aria-hidden': 'true' }, icon(CHEV)), p.name);
       nameBtn.dataset.key = 'sl|' + id;
-      ul.appendChild(el('li', null, el('span', null, nameBtn, ' · ' + p.role + ' · ' + p.email),
+      ul.appendChild(el('li', null, el('span', null, nameBtn, ' · ' + p.role + ' · ', mailLink(p.email)),
         el('button', { type: 'button', class: 'ghost', text: 'Remove', 'aria-label': 'Remove ' + p.name + ' from shortlist', on: { click: function () { toggleShortlist(id); } } }),
         open ? shortlistProfile(p) : null));
     });
