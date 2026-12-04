@@ -240,12 +240,11 @@ language sql stable as $function$
                    when o.deadline is not null then o.deadline >= current_date
                    else o.created_at is null or o.created_at::date >= current_date - st.max_age end)
       and m.points >= st.min_score
-      -- Language: listings that name languages need the alum to speak one (blanks: not checked).
-      and (cardinality(coalesce(o.languages, '{}')) = 0
-           or btrim(al.speaks) = ''
-           or exists (select 1 from unnest(o.languages) l
-                      where btrim(l) <> ''
-                        and al.speaks ~ ('\m' || public.match_rx_escape(btrim(public.match_speaks(l))) || '\M')))
+      -- Language: listings that name languages need the alum to speak all of them (blanks: not checked).
+      and (btrim(al.speaks) = ''
+           or not exists (select 1 from unnest(coalesce(o.languages, '{}')) l
+                          where btrim(l) <> ''
+                            and al.speaks !~ ('\m' || public.match_rx_escape(btrim(public.match_speaks(l))) || '\M')))
   ),
   leveled as (
     -- Level of jobs and internships from type and title (null for other types).
@@ -297,23 +296,34 @@ language sql stable as $function$
        or not exists (select 1 from suitable x where x.type = any(al.wanted))
        or s.type = any(al.wanted)
   ),
+  listings as (
+    -- The same listing imported twice appears once: its best score, then the newest row.
+    select distinct on (lower(regexp_replace(btrim(coalesce(p.title, '')), '\s+', ' ', 'g')),
+                        lower(regexp_replace(btrim(coalesce(p.organization, '')), '\s+', ' ', 'g')),
+                        lower(regexp_replace(btrim(coalesce(p.location, '')), '\s+', ' ', 'g'))) p.*
+    from picked p
+    order by lower(regexp_replace(btrim(coalesce(p.title, '')), '\s+', ' ', 'g')),
+             lower(regexp_replace(btrim(coalesce(p.organization, '')), '\s+', ' ', 'g')),
+             lower(regexp_replace(btrim(coalesce(p.location, '')), '\s+', ' ', 'g')),
+             p.total desc, p.created_at desc nulls last, p.id
+  ),
   turns as (
     -- Equal scores take turns between sources.
     select p.*, row_number() over (partition by p.total, p.source
-                                   order by p.deadline asc nulls last, p.created_at desc) as turn
-    from picked p
+                                   order by p.deadline asc nulls last, p.created_at desc, p.id) as turn
+    from listings p
   ),
   typed as (
     -- At most max_per_type of one type before the other types get their turn.
     select t.*, row_number() over (partition by coalesce(t.type, '')
                                    order by t.total desc, t.turn, t.deadline asc nulls last,
-                                            t.created_at desc) as type_turn
+                                            t.created_at desc, t.id) as type_turn
     from turns t
   )
   select y.id, y.title, y.type, y.organization, y.url, y.deadline, y.rolling, y.total,
          y.matched, y.location, y.remote, y.date_posted, y.source
   from typed y cross join settings st
   order by (y.type_turn > st.max_per_type), y.total desc, y.turn, y.deadline asc nulls last,
-           y.created_at desc
+           y.created_at desc, y.id
   limit (select lim from settings);
 $function$;

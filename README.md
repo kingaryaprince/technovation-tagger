@@ -431,11 +431,15 @@ one's details are read for its context, task, skills, hours and languages.
   matching sends them to alumni living in that country. National assignments are for
   nationals or residents of that country; international ones are for volunteers from
   elsewhere. The description says which.
+- **Languages:** `languages` holds only the languages an assignment requires (the site marks
+  each one required or not). The matching sends it only to alumni whose intake answer names all
+  of them, so a Turkish–English translation role doesn't go to someone who speaks only English.
 
 ```bash
 python3 -m alumni_tagger.unv --dry-run           # preview, no writes
 python3 -m alumni_tagger.unv --limit 20          # add 20 as pending
 python3 -m alumni_tagger.unv --online-only       # leave out onsite assignments
+python3 -m alumni_tagger.unv --refresh-languages # re-read saved assignments' required languages
 ```
 
 Most assignments close about two weeks after they're posted, so each collection run adds what's

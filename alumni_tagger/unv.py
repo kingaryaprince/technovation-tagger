@@ -7,6 +7,8 @@ Run:  python3 -m alumni_tagger.unv --dry-run      (preview, no writes)
 Options: --status active   skip admin review
          --online-only     leave out onsite assignments
          --no-details      skip each assignment's own details (faster, shorter descriptions)
+         --refresh-languages  re-read saved assignments' details to update their required
+                              languages (one request each, about 5 minutes for 200)
 
 Both kinds help alumni outside the US, who have few other sources:
   * Online volunteering: remote, task-based, open to anyone 18+ in any country; unpaid, with a
@@ -24,7 +26,8 @@ It waits between requests to be polite.
 Rows are matched on (source='unv', source_id=the assignment id) and saved as type 'volunteer'.
 New rows are inserted with --status (default pending) and empty tags, so the hourly autotag
 workflow tags them. Existing rows keep their status and tags; their text and deadline are
-refreshed. Assignments no longer listed, or past their deadline, are set to expired.
+refreshed. `languages` holds only the languages an assignment requires (the site marks each
+one required or not); matching sends it only to alumni who speak all of them. Assignments no longer listed, or past their deadline, are set to expired.
 """
 from __future__ import annotations
 
@@ -75,10 +78,14 @@ def day(value):
         return None
 
 
-def languages(details):
+def languages(details, required=True):
+    """The languages the assignment requires (required=False: the ones it only lists as useful).
+    Matching sends a listing only to alumni who speak every required language."""
     names = []
     for entry in details.get('languages') or []:
-        name = label(entry.get('language')) if isinstance(entry, dict) else None
+        if not isinstance(entry, dict) or (entry.get('isRequired') is not False) != required:
+            continue
+        name = label(entry.get('language'))
         if name and name not in names:
             names.append(name)
     return names
@@ -122,6 +129,7 @@ def describe(item, details):
              ('Duration', f'{weeks} weeks' if weeks else None),
              ('Country it supports' if is_online(item) else 'Country', label(item.get('country'))),
              ('Languages', ', '.join(languages(details)) or None),
+             ('Also useful', ', '.join(languages(details, required=False)) or None),
              ('Goal', label(item.get('sdgType')))]
     for name, value in facts:
         if value:
@@ -150,7 +158,7 @@ def to_row(item, details):
         'deadline': day(item.get('sourcingEndDate')),
         'rolling': False,
         'date_posted': day(item.get('publishDate')),
-        # The matching sends a listing only to alumni who speak one of these (empty: anyone).
+        # The matching sends a listing only to alumni who speak all of these (empty: anyone).
         'languages': languages(details),
     }
     row['missing_fields'] = [f for f in REVIEW_FIELDS if not row.get(f)]
@@ -281,7 +289,7 @@ def write(db, new, changed, expire, status):
 
 
 def run(limit=None, status='pending', dry_run=False, details=True, today=None, site=None, db=None,
-        online_only=False):
+        online_only=False, refresh_languages=False):
     today = today or date.today()
     site = site or Site()
     items, total, complete = fetch_results(site)
@@ -311,8 +319,15 @@ def run(limit=None, status='pending', dry_run=False, details=True, today=None, s
                 failed += 1             # keep the short text; the row is still added
         elif row['source_id'] in existing:
             old = existing[row['source_id']]   # keep the detailed text saved the first time
+            langs = old.get('languages') or row['languages']
+            if refresh_languages and not dry_run:
+                extra = details_of(site, item['id'])
+                if extra:
+                    langs = languages(extra)
+                else:
+                    failed += 1
             row = {**row, 'description': old.get('description') or row['description'],
-                   'languages': old.get('languages') or row['languages']}
+                   'languages': langs}
         rows.append(row)
     new, changed, expire = changes(rows, existing, today, complete, limit,
                                    listed={str(i['id']) for i in items})
@@ -340,11 +355,14 @@ def main():
     parser.add_argument('--no-details', action='store_true',
                         help="Don't read each new assignment's details (faster, shorter descriptions)")
     parser.add_argument('--online-only', action='store_true', help='Leave out onsite assignments')
+    parser.add_argument('--refresh-languages', action='store_true',
+                        help="Re-read saved assignments' details to update their required languages")
     parser.add_argument('--dry-run', action='store_true', help='Preview without writing')
     args = parser.parse_args()
     try:
         raise SystemExit(run(args.limit, args.status, args.dry_run, not args.no_details,
-                             online_only=args.online_only))
+                             online_only=args.online_only,
+                             refresh_languages=args.refresh_languages))
     except (ServiceError, ValueError) as exc:
         raise SystemExit(f'Stopped: {exc}')
 

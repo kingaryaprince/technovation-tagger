@@ -486,7 +486,7 @@
     "local_bonus": 1
   },
   "languages": {
-    "_note": "A listing that names languages (opportunities.languages) goes only to alumni whose intake answer 'languages' names at least one of them. If either side is blank, language isn't checked. Aliases map other spellings to the English names listings use.",
+    "_note": "A listing that names languages (opportunities.languages, the languages it requires) goes only to alumni whose intake answer 'languages' names every one of them. If either side is blank, language isn't checked. Aliases map other spellings to the English names listings use.",
     "aliases": {
       "español": "spanish",
       "espanol": "spanish",
@@ -506,7 +506,7 @@
       "bahasa indonesia": "indonesian",
       "bahasa melayu": "malay",
       "tagalog": "filipino",
-      "hindustani": "hindi"
+      "hindustani": "hindi", "greek modern": "greek", "modern greek": "greek", "nepalese": "nepali", "sinhalese": "sinhala", "telegu": "telugu", "isizulu": "zulu"
     }
   }
 }

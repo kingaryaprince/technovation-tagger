@@ -140,10 +140,15 @@ class SharedCasesTest(unittest.TestCase):
         def alum(text):
             return {'raw_answers': {'languages': text}}
         portuguese = {'languages': ['Portuguese']}
-        either = {'languages': ['Spanish', 'English']}
+        both = {'languages': ['Spanish', 'English']}
         self.assertFalse(matching.language_ok(alum('Arabic (Darija), French, English'), portuguese))
-        self.assertTrue(matching.language_ok(alum('Arabic (Darija), French, English'), either))
-        self.assertTrue(matching.language_ok(alum('Español, Kiswahili'), either))     # alias
+        # Every required language: English alone isn't enough for a Spanish-and-English role.
+        self.assertFalse(matching.language_ok(alum('Arabic (Darija), French, English'), both))
+        self.assertTrue(matching.language_ok(alum('Español, English'), both))         # alias
+        self.assertFalse(matching.language_ok(alum('English, Igbo'),
+                                              {'languages': ['Turkish', 'English']}))
+        self.assertTrue(matching.language_ok(alum('Greek, English'),
+                                             {'languages': ['Greek Modern', 'English']}))
         self.assertTrue(matching.language_ok(alum('Mandarin'), {'languages': ['Chinese']}))
         self.assertFalse(matching.language_ok(alum('English'), {'languages': ['French', 'Susu']}))
         self.assertTrue(matching.language_ok(alum(''), portuguese))                   # blank alum
@@ -165,6 +170,27 @@ class SharedCasesTest(unittest.TestCase):
         self.assertFalse(ok(kenya, online_pt) or ok(ghana, online_pt))
         self.assertTrue(ok(kenya, onsite_ke))
         self.assertFalse(ok(ghana, onsite_ke))
+
+    def test_same_listing_twice_appears_once(self):
+        alum = {**ALUM, 'raw_answers': {'current_location': 'Austin, USA'}}
+        twin = dict(type='internship', date_posted=TODAY, organization='Acme', location='Austin, TX')
+        opps = [opp('Data Intern', 'simplify', ['Data Analysis'], id='b', **twin),
+                opp('Data  intern', 'company_boards', ['Data Analysis', 'AI/Machine Learning'],
+                    id='a', **twin),
+                opp('Data Intern', 'simplify', ['Data Analysis'], id='c',
+                    **{**twin, 'location': 'Dallas, TX'})]
+        got = rank(alum, opps, TODAY)
+        # One Austin row, the better-scoring one; the Dallas role is a different listing.
+        self.assertEqual([(o['id'], o['location']) for o in got],
+                         [('a', 'Austin, TX'), ('c', 'Dallas, TX')])
+
+    def test_ties_follow_input_order(self):
+        """Equal rows keep their input order (created_at desc, id in SQL), run after run."""
+        opps = [opp(f'Role {i}', 'unv', ['Data Analysis'], id=str(i), type='volunteer',
+                    location='Online') for i in range(8)]
+        first = [o['id'] for o in rank(ALUM, opps, TODAY)]
+        self.assertEqual(first, ['0', '1', '2', '3', '4'])
+        self.assertEqual(first, [o['id'] for o in rank(ALUM, opps, TODAY)])
 
     def test_matches_expected(self):
         cases = json.loads(CASES_PATH.read_text())

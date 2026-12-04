@@ -26,10 +26,13 @@ What decides a match:
      don't get listings that are only abroad, and listings in their city or state rank higher.
   5. What they asked for. If they ticked kinds of opportunities (Jobs, Volunteering...) and
      some matches are of those kinds, only those are sent.
-  6. Language. A listing that names languages (UN assignments do) goes only to alumni who
-     speak at least one of them, by their intake answer; a blank on either side isn't checked.
-  7. Variety. At most 3 of one type in a digest of 5 while other types are available, and
-     equal scores take turns between sources.
+  6. Language. A listing that names languages (UN assignments name the ones they require)
+     goes only to alumni who speak all of them, by their intake answer; a blank on either side
+     isn't checked.
+  7. Variety. The same listing (title, organization and location) appears once, at its best
+     score, even when it was imported twice. At most 3 of one type in a digest of 5 while other
+     types are available, and equal scores take turns between sources. Final ties go to the
+     newest row, then the lowest id, so a preview and the real send pick the same five.
 """
 import argparse
 import json
@@ -236,24 +239,30 @@ def speaks(text):
 
 
 def language_ok(alum, opp):
-    """Listings that name languages need the alum to speak one; blanks aren't checked."""
+    """Listings that name languages need the alum to speak all of them; blanks aren't checked."""
     needed = [l for l in (opp.get('languages') or []) if isinstance(l, str) and l.strip()]
     answers = alum.get('raw_answers') if isinstance(alum.get('raw_answers'), dict) else {}
     mine = speaks(answers.get('languages'))
     if not needed or not mine.strip():
         return True
-    return any(_has_word(mine, speaks(l).strip()) for l in needed)
+    return all(_has_word(mine, speaks(l).strip()) for l in needed)
 
 
 # ---------- ranking ----------
+
+def same_listing(opp):
+    """Rows with this key are the same listing (match_listing_key in SQL)."""
+    return tuple(' '.join((opp.get(f) or '').lower().split())
+                 for f in ('title', 'organization', 'location'))
+
 
 def points(tag):
     return 1 if tag in RULES['generic_tags'] else 2
 
 
 def rank(alum, opportunities, today, limit=None, min_score=None):
-    """The opportunities to send, best first. `opportunities` should be newest first (that's
-    the tie-break, like created_at desc in SQL)."""
+    """The opportunities to send, best first. `opportunities` should be newest first, then by
+    id (that's the tie-break, like created_at desc, id in SQL)."""
     limit = RULES['limit'] if limit is None else limit
     min_score = RULES['min_score'] if min_score is None else min_score
     mine = alum_tags(alum)
@@ -275,6 +284,11 @@ def rank(alum, opportunities, today, limit=None, min_score=None):
     wanted = wanted_types(alum)
     if wanted and any((o.get('type') or '') in wanted for _, o in found):
         found = [(i, o) for i, o in found if (o.get('type') or '') in wanted]
+    # The same listing imported twice appears once: its best score, then the newest row.
+    kept = {}
+    for i, o in sorted(found, key=lambda pair: (-pair[1]['score'], pair[0])):
+        kept.setdefault(same_listing(o), (i, o))
+    found = sorted(kept.values(), key=lambda pair: pair[0])
 
     def base(pair):
         order, o = pair

@@ -101,7 +101,7 @@ const root = path.join(__dirname, '..');
     assert.deepEqual(got, want, 'deadline source, ' + home);
     checks++;
   }
-  // Language: listings that name languages go only to alumni who speak one (blanks not checked).
+  // Language: listings that name languages go only to alumni who speak all of them (blanks not checked).
   const back = (await db.query(`select languages from opportunities where title = 'Backfilled'`)).rows[0];
   assert.deepEqual(back.languages, ['Portuguese', 'Spanish']);
   checks++;
@@ -109,7 +109,8 @@ const root = path.join(__dirname, '..');
                   values ('Needs English', 'volunteer', 'unv', 'pending', '{Www A,Www B}', 'Online', '{English}', now()),
                          ('Needs nothing', 'volunteer', 'unv', 'pending', '{Www A,Www B}', 'Online', null, now())`);
   for (const [speaks, want] of [['Arabic (Darija), French, English', ['Needs English', 'Needs nothing']],
-                                ['Español', ['Backfilled', 'Needs nothing']],
+                                ['Español', ['Needs nothing']],
+                                ['Português, Español', ['Backfilled', 'Needs nothing']],
                                 ['', ['Backfilled', 'Needs English', 'Needs nothing']]]) {
     const alum = (await db.query(
       `insert into alumni_intake_responses (tags, raw_answers)
@@ -121,6 +122,29 @@ const root = path.join(__dirname, '..');
     assert.deepEqual(got, want, 'languages: ' + speaks);
     checks++;
   }
+  // The same listing imported twice appears once (its best score), and ties end on id, so the
+  // same five come back every time even when a whole import shares one created_at.
+  await db.query(`insert into opportunities (id, title, type, organization, source, status, tags, location, created_at)
+                  values ('00000000-0000-0000-0000-000000000002', 'Twin', 'volunteer', 'Acme', 'x', 'pending', '{Yy A,Yy B}', 'Online', '2026-01-01'),
+                         ('00000000-0000-0000-0000-000000000001', ' twin ', 'volunteer', 'ACME', 'x', 'pending', '{Yy A,Yy B,Yy C}', 'Online', '2026-01-01'),
+                         ('00000000-0000-0000-0000-000000000003', 'Twin', 'volunteer', 'Other org', 'x', 'pending', '{Yy A,Yy B}', 'Online', '2026-01-01')`);
+  const twinAlum = (await db.query(
+    `insert into alumni_intake_responses (tags, raw_answers)
+     values ('{"skills": ["Yy A", "Yy B", "Yy C"]}', '{}') returning id`)).rows[0].id;
+  const twins = (await db.query('select opportunity_id, score from top_opportunities_for_alum($1, 10)', [twinAlum])).rows;
+  assert.deepEqual(twins.map(r => [r.opportunity_id.slice(-1), r.score]), [['1', 6], ['3', 4]]);
+  checks++;
+  for (let i = 0; i < 6; i++) {
+    await db.query(`insert into opportunities (id, title, type, source, status, tags, location, created_at)
+                    values ($1, $2, 'volunteer', 'x', 'pending', '{Zz A,Zz B}', 'Online', '2026-01-01')`,
+                   [`00000000-0000-0000-0000-00000000010${5 - i}`, 'Tie ' + i]);
+  }
+  const tieAlum = (await db.query(
+    `insert into alumni_intake_responses (tags, raw_answers)
+     values ('{"skills": ["Zz A", "Zz B"]}', '{}') returning id`)).rows[0].id;
+  const ties = (await db.query('select opportunity_id from top_opportunities_for_alum($1)', [tieAlum])).rows;
+  assert.deepEqual(ties.map(r => r.opportunity_id.slice(-3)), ['100', '101', '102', '103', '104']);
+  checks++;
   console.log(`matching SQL: ${checks} checks passed`);
   await db.close();
 })().catch(err => { console.error(err); process.exit(1); });

@@ -66,6 +66,17 @@ class RowTests(unittest.TestCase):
         self.assertEqual(row['missing_fields'], [])
         self.assertEqual(row['languages'], ['English', 'French'])
 
+    def test_only_required_languages_are_kept(self):
+        details = {'languages': [{'isRequired': True, 'language': coded('Turkish')},
+                                 {'isRequired': True, 'language': coded('English')},
+                                 {'isRequired': False, 'language': coded('Greek Modern')}]}
+        row = unv.to_row(item(5), details)
+        self.assertEqual(row['languages'], ['Turkish', 'English'])
+        self.assertIn('Languages: Turkish, English', row['description'])
+        self.assertIn('Also useful: Greek Modern', row['description'])
+        optional = {'languages': [{'isRequired': False, 'language': coded('English')}]}
+        self.assertEqual(unv.to_row(item(6), optional)['languages'], [])
+
     def test_short_row_without_details_and_bad_values(self):
         row = unv.to_row({**item(3, ends='soon'), 'hostEntity': None}, {})
         self.assertIsNone(row['deadline'])
@@ -143,6 +154,19 @@ class RunTests(unittest.TestCase):
         self.assertEqual([r['description'] for r in written['changed']], ['saved text'])
         detail_calls = [u for u, b in site.calls if b is None]
         self.assertEqual(detail_calls, [unv.DETAILS_URL.format(1), unv.DETAILS_URL.format(2)])
+
+    def test_refresh_languages_updates_saved_rows(self):
+        details = {'languages': [{'isRequired': True, 'language': coded('Spanish')},
+                                 {'isRequired': False, 'language': coded('English')}]}
+        site = FakeSite([item(4)], details={'4': details})
+        saved = {'source_id': '4', 'status': 'pending', 'description': 'saved text',
+                 'languages': ['Spanish', 'English']}
+        plain = self.run_with(site, FakeDb([saved]))['changed']
+        self.assertEqual([r['languages'] for r in plain], [['Spanish', 'English']])   # kept
+        written = self.run_with(FakeSite([item(4)], details={'4': details}), FakeDb([saved]),
+                                refresh_languages=True)
+        self.assertEqual([(r['languages'], r['description']) for r in written['changed']],
+                         [(['Spanish'], 'saved text')])
 
 
 if __name__ == '__main__':
