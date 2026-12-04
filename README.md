@@ -6,6 +6,14 @@
 
 # Technovation: week-three alumni tagging
 
+## Admin form: manually add an opportunity
+
+Staff can submit opportunities through [Technovation: Share an opportunity](https://docs.google.com/forms/d/e/1FAIpQLSfUI1cngFzltUGJIpojD30VtVPc8mYa3es6Enu80F-SAlN4bQ/viewform).
+Fill in the opportunity details and submit the form. The connected Apps Script
+saves the submission to the Supabase `opportunities` table for the opportunity pipeline.
+
+## Project overview
+
 Start here. This is a Python prototype for the October 6 assignment: turn free-text
 intake answers into queryable Supabase tags. It includes a tagging worker, examples,
 offline tests, a Supabase migration and an adapter for the team's updated Google Form.
