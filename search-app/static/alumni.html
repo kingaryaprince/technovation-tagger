@@ -63,7 +63,7 @@ header.top { display: flex; flex-wrap: wrap; align-items: center; justify-conten
 .brand i { font-family: var(--font-display); font-size: 24px; }
 .pill-dark { background: var(--hero-bg); color: var(--hero-ink); font-size: 12px; font-weight: 700; letter-spacing: 0.05em; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); }
 nav.primary { display: flex; flex-wrap: wrap; gap: 8px; }
-nav.primary a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; color: var(--link); font-size: 15px; font-weight: 500; text-decoration: none; }
+nav.primary a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; color: var(--ink); font-size: 15px; font-weight: 500; text-decoration: none; }
 nav.primary .soon { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px; border-radius: 999px; color: var(--ink-soft); opacity: 0.7; font-size: 15px; font-weight: 500; cursor: default; }
 nav.primary .soon small { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; border: 1px solid var(--line-strong); border-radius: 999px; padding: 1px 7px; }
 nav.primary a[aria-current="page"] { background: var(--line); font-weight: 700; color: var(--ink); }
@@ -259,7 +259,11 @@ main { max-width: 1392px; margin: 0 auto; display: flex; flex-direction: column;
 .r-name .why { display: block; margin-top: 6px; font-size: 13px; line-height: 1.4; color: var(--ink-soft); }
 .r-place { flex: 1 1 180px; min-width: 0; font-size: 14px; line-height: 1.5; }
 .r-place b { display: block; font-weight: 600; }
-.r-email { flex: 1 1 220px; min-width: 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.r-email { flex: 1 1 220px; min-width: 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; color: var(--link); text-decoration: underline; }
+.pill.sky { background: var(--sky); color: var(--lime-ink); }
+.pill.sky button { background: rgba(10, 9, 10, 0.15); color: var(--lime-ink); }
+.fcell.loc-cell .fin { border: 2px solid var(--sky); }
+.tag.miss { background: transparent; border: 1px dashed var(--coral); }
 .r-end { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 .bubble { background: #ede3cf; color: #1c1248; font-size: 12.5px; font-weight: 700; padding: 5px 11px; border-radius: 999px; white-space: nowrap; }
 .toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line-strong); font-size: 14px; font-weight: 600; white-space: nowrap; }
@@ -341,7 +345,7 @@ a.email-link { color: var(--link); overflow-wrap: anywhere; }
   <section class="fbar" aria-label="Filter alumni">
     <div class="fbar-head"><h2 class="display">Filters</h2><button type="button" class="link-btn" id="clear-filters" hidden>Clear filters</button></div>
     <div class="fgrid">
-      <div class="fcell"><h3 class="flt-title">Location</h3><label class="sr" for="loc">Location</label><input class="fin" id="loc" type="text" placeholder="City, state or country" autocomplete="off" maxlength="100"></div>
+      <div class="fcell loc-cell"><h3 class="flt-title">Location</h3><label class="sr" for="loc">Location</label><input class="fin" id="loc" type="text" placeholder="City, state or country" autocomplete="off" maxlength="100"></div>
       <div class="fcell"><h3 class="flt-title">Speaker status</h3><label class="sr" for="status">Speaker status</label>
         <select class="fin" id="status"><option value="all">Everyone</option><option value="speaker">Open to speaking</option><option value="non">Not on the speaker list</option></select></div>
       <div id="fdrops" style="display:contents"></div>
@@ -598,9 +602,9 @@ a.email-link { color: var(--link); overflow-wrap: anywhere; }
         SearchSelect.make({ id: g.key, label: g.label, options: OPTS[g.key].tags, selected: sel[g.key], counts: OPTS[g.key].counts, onToggle: function (t) { toggleTag(g.key, t); } })));
     });
     var ap = document.getElementById('applied'); ap.textContent = '';
-    function pill(label, remove) { ap.appendChild(el('span', { class: 'pill' }, label, el('button', { type: 'button', 'aria-label': 'Remove filter ' + label, text: '×', on: { click: remove } }))); }
+    function pill(label, remove, cls) { ap.appendChild(el('span', { class: 'pill' + (cls ? ' ' + cls : '') }, label, el('button', { type: 'button', 'aria-label': 'Remove filter ' + label, text: '×', on: { click: remove } }))); }
     GROUPS.forEach(function (g) { sel[g.key].forEach(function (t) { pill(t, function () { toggleTag(g.key, t); }); }); });
-    if (loc.trim()) pill('Location: ' + loc.trim(), function () { loc = ''; document.getElementById('loc').value = ''; renderFilters(); render(); });
+    if (loc.trim()) pill('Location: ' + loc.trim(), function () { loc = ''; document.getElementById('loc').value = ''; renderFilters(); render(); }, 'sky');
     if (status !== 'all') pill(status === 'speaker' ? 'Open to speaking' : 'Not on the speaker list', function () { status = 'all'; document.getElementById('status').value = 'all'; renderFilters(); render(); });
     ap.hidden = !ap.children.length;
     document.getElementById('clear-filters').hidden = !filtersOn();
@@ -628,7 +632,7 @@ a.email-link { color: var(--link); overflow-wrap: anywhere; }
     var ul = el('ul');
     shortlist.forEach(function (id) {
       var a = BY_ID[id]; if (!a) return;
-      ul.appendChild(el('li', null, el('span', null, el('b', { text: a.name }), ' ' + a.email),
+      ul.appendChild(el('li', null, el('span', null, el('b', { text: a.name }), ' ', el('a', { class: 'email-link', href: 'mailto:' + a.email, text: a.email })),
         el('button', { type: 'button', class: 'ghost', text: 'Remove', 'aria-label': 'Remove ' + a.name + ' from shortlist', on: { click: function () { toggleShortlist(id); } } })));
     });
     panel.appendChild(ul);
