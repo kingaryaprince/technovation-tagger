@@ -242,16 +242,17 @@ var SearchSelect = (function () {
 })();
 
 // ---------------------------------------------------------------------------------------------
-// Site colors: a small corner panel. Colors are saved once for all staff (the server keeps them in the database).
+// Site colors: a small corner panel. Edits show on the page straight away but only become permanent (and visible to all staff) when Save is pressed.
 var Theme = (function () {
   'use strict';
   var ITEMS = [
-    { key: 'accent', label: 'Buttons and selected items', css: '--accent', def: '#6f52c8', against: '#ffffff', note: 'white text sits on it' },
-    { key: 'link', label: 'Links', css: '--link', def: '#0030ef', against: '#f9f4eb', note: 'it is drawn on the cream page' },
-    { key: 'lime', label: 'Filter titles and matches', css: '--lime', def: '#d9e583', against: '#0a090a', note: 'dark text sits on it' },
-    { key: 'coral', label: 'Missing label', css: '--coral', def: '#f69195', against: '#0a090a', note: 'dark text sits on it' },
-    { key: 'sky', label: 'Sky highlights', css: '--sky', def: '#a7d3f0', against: '#0a090a', note: 'dark text sits on it' },
-    { key: 'banner', label: 'Dark banner', css: '--hero-bg', def: '#1c1248', against: '#ecf2c1', note: 'light text sits on it' }
+    { key: 'accent', label: 'Buttons and Selected Items', css: '--accent', def: '#6f52c8', against: '#ffffff', note: 'white text sits on it' },
+    { key: 'lime', label: 'Filter Titles and Matches', css: '--lime', def: '#d9e583', against: '#0a090a', note: 'dark text sits on it' },
+    { key: 'coral', label: 'Missing Labels', css: '--coral', def: '#f69195', against: '#0a090a', note: 'dark text sits on it' },
+    { key: 'sky', label: 'Accent Highlights', css: '--sky', def: '#a7d3f0', against: '#0a090a', note: 'dark text sits on it' },
+    { key: 'link', label: 'Links', css: '--link', def: '#0030ef', against: 'background', note: 'it is drawn on the page background' },
+    { key: 'background', label: 'Background', css: '--bg', def: '#f9f4eb', against: '#1c1248', note: 'dark text sits on it' },
+    { key: 'banner', label: 'Banners', css: '--hero-bg', def: '#1c1248', against: '#ecf2c1', note: 'light text sits on it' }
   ];
   var HEX = /^#[0-9a-f]{6}$/i;
   function h(tag, props) {
@@ -278,71 +279,100 @@ var Theme = (function () {
       return res.json().then(function (d) { if (!res.ok) throw new Error(d.error || 'Something went wrong'); return d; }, function () { throw new Error('Something went wrong'); });
     });
   }
-  var saved = {}, fab, panel, status, rows = {};
-  function value(it) { return saved[it.key] || it.def; }
-  function paint(it, v) { document.documentElement.style.setProperty(it.css, v); }
+  var committed = {}, working = {}; // what is saved for everyone, and what is on screen now
+  ITEMS.forEach(function (it) { committed[it.key] = it.def; working[it.key] = it.def; });
+  var live = false; // true once this script (not the server's saved-colors style) is in charge of the colors
+  var fab, panel, status, saveBtn, prevBtn, rows = {};
+  function paint(it, v) {
+    if (v === it.def && live) document.documentElement.style.removeProperty(it.css); // back to the page's own value, which also suits dark mode
+    else document.documentElement.style.setProperty(it.css, v);
+  }
+  function paintAll() { ITEMS.forEach(function (it) { paint(it, working[it.key]); }); }
+  function dirty() { return ITEMS.filter(function (it) { return working[it.key] !== committed[it.key]; }); }
   function showRow(it) {
     var r = rows[it.key]; if (!r) return;
-    var v = value(it); r.swatch.value = v; r.hex.value = v.toUpperCase();
-    var c = ratio(v, it.against), low = c < 4.5;
+    var v = working[it.key]; r.swatch.value = v; r.hex.value = v.toUpperCase();
+    var bg = it.against === 'background' ? working.background : it.against;
+    var c = ratio(v, bg), low = c < 4.5;
     r.warn.textContent = low ? 'Low contrast (' + c.toFixed(1) + ':1): text may be hard to read, because ' + it.note + '.' : '';
-    r.warn.hidden = !low; r.reset.hidden = !saved[it.key];
+    r.warn.hidden = !low;
   }
-  function save(it, v) {
+  function refresh() {
+    ITEMS.forEach(showRow);
+    var n = dirty().length; saveBtn.disabled = !n; prevBtn.disabled = !n;
+  }
+  function stage(it, v) {
     v = normalize(v);
     if (!v) { status.textContent = 'Use a six-digit hex code like #A7D3F0.'; showRow(it); return; }
-    paint(it, v); saved[it.key] = v; showRow(it); status.textContent = 'Saving…';
-    call('/api/theme', 'POST', { key: it.key, value: v }).then(function () { status.textContent = 'Saved for all staff.'; })
-      .catch(function (e) { status.textContent = 'Could not save: ' + e.message; });
+    working[it.key] = v; paint(it, v); refresh();
+    status.textContent = dirty().length ? 'Unsaved changes. Press Save to keep them for all staff.' : '';
   }
-  function reset(it) {
-    delete saved[it.key]; paint(it, it.def); showRow(it); status.textContent = 'Saving…';
-    call('/api/theme/reset', 'POST', { key: it.key }).then(function () { status.textContent = 'Back to the Technovation color.'; })
-      .catch(function (e) { status.textContent = 'Could not reset: ' + e.message; });
+  function saveAll() {
+    var keys = dirty(); if (!keys.length) { status.textContent = 'Nothing to save.'; return; }
+    saveBtn.disabled = true; prevBtn.disabled = true; status.textContent = 'Saving…';
+    var chain = Promise.resolve();
+    keys.forEach(function (it) {
+      chain = chain.then(function () {
+        var v = working[it.key];
+        var p = v === it.def ? call('/api/theme/reset', 'POST', { key: it.key }) : call('/api/theme', 'POST', { key: it.key, value: v });
+        return p.then(function () { committed[it.key] = v; });
+      });
+    });
+    chain.then(function () { refresh(); status.textContent = 'Saved for all staff.'; })
+      .catch(function (e) { refresh(); status.textContent = 'Could not save: ' + e.message; });
+  }
+  function toPrevious() {
+    ITEMS.forEach(function (it) { working[it.key] = committed[it.key]; });
+    paintAll(); refresh(); status.textContent = 'Back to the last saved colors.';
+  }
+  function setOpen(open) {
+    if (!open && !panel.hidden && dirty().length) { // closing throws away anything that was not saved
+      ITEMS.forEach(function (it) { working[it.key] = committed[it.key]; });
+      paintAll(); refresh();
+    }
+    panel.hidden = !open; fab.setAttribute('aria-expanded', String(open));
+    if (open) { status.textContent = 'Loading…'; load(); }
   }
   function build() {
     status = h('p', { class: 'th-status', role: 'status', 'aria-live': 'polite' });
-    panel = h('section', { class: 'th-panel', id: 'theme-panel', 'aria-label': 'Site colors' }, h('h2', { text: 'Site colors' }),
-      h('p', { class: 'th-help', text: 'Changes are saved for everyone who uses the site.' }));
+    var x = h('button', { type: 'button', class: 'th-x', 'aria-label': 'Close site colors', text: '×' });
+    x.addEventListener('click', function () { setOpen(false); fab.focus(); });
+    panel = h('section', { class: 'th-panel', id: 'theme-panel', 'aria-label': 'Site colors' }, x, h('h2', { text: 'Site colors' }),
+      h('p', { class: 'th-help', text: 'Try colors out here, then press Save to keep them for everyone who uses the site. Closing without saving undoes your changes.' }));
     panel.hidden = true;
     ITEMS.forEach(function (it) {
       var swatch = h('input', { type: 'color', class: 'th-swatch', 'aria-label': it.label + ' color picker' });
       var hex = h('input', { type: 'text', class: 'th-hex', 'aria-label': it.label + ' hex code', maxlength: '7', spellcheck: 'false', autocomplete: 'off' });
       var warn = h('p', { class: 'th-warn', role: 'status' }); warn.hidden = true;
-      var rst = h('button', { type: 'button', class: 'th-reset', text: 'Reset', 'aria-label': 'Reset ' + it.label }); rst.hidden = true;
       swatch.addEventListener('input', function () { paint(it, swatch.value); hex.value = swatch.value.toUpperCase(); });
-      swatch.addEventListener('change', function () { save(it, swatch.value); });
-      hex.addEventListener('change', function () { save(it, hex.value); });
-      hex.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); save(it, hex.value); } });
-      rst.addEventListener('click', function () { reset(it); });
-      rows[it.key] = { swatch: swatch, hex: hex, warn: warn, reset: rst };
-      panel.appendChild(h('div', { class: 'th-row' }, h('label', { class: 'th-label', text: it.label }), h('div', { class: 'th-controls' }, swatch, hex, rst), warn));
+      swatch.addEventListener('change', function () { stage(it, swatch.value); });
+      hex.addEventListener('change', function () { stage(it, hex.value); });
+      hex.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); stage(it, hex.value); } });
+      rows[it.key] = { swatch: swatch, hex: hex, warn: warn };
+      panel.appendChild(h('div', { class: 'th-row' }, h('label', { class: 'th-label', text: it.label }), h('div', { class: 'th-controls' }, swatch, hex), warn));
     });
-    var all = h('button', { type: 'button', class: 'th-all', text: 'Reset all to Technovation colors' });
-    all.addEventListener('click', function () {
-      ITEMS.forEach(function (it) { delete saved[it.key]; paint(it, it.def); showRow(it); });
-      status.textContent = 'Saving…';
-      call('/api/theme/reset', 'POST', {}).then(function () { status.textContent = 'All colors are back to the Technovation defaults.'; }).catch(function (e) { status.textContent = 'Could not reset: ' + e.message; });
-    });
-    panel.appendChild(all); panel.appendChild(status);
+    prevBtn = h('button', { type: 'button', class: 'th-all', text: 'Reset to previous' });
+    saveBtn = h('button', { type: 'button', class: 'th-save', text: 'Save' });
+    prevBtn.addEventListener('click', toPrevious); saveBtn.addEventListener('click', saveAll);
+    panel.appendChild(h('div', { class: 'th-actions' }, prevBtn, saveBtn)); panel.appendChild(status);
     var svg = '<circle cx="13.5" cy="6.5" r="1"></circle><circle cx="17.5" cy="10.5" r="1"></circle><circle cx="8.5" cy="7.5" r="1"></circle><circle cx="6.5" cy="12.5" r="1"></circle><path d="M12 2a10 10 0 1 0 0 20 2 2 0 0 0 2-2c0-.5-.2-1-.5-1.300-.3-.4-.5-.8-.5-1.300a2 2 0 0 1 2-2H17a5 5 0 0 0 5-5c0-4.900-4.500-8.400-10-8.400Z"></path>';
     fab = h('button', { type: 'button', class: 'th-fab', id: 'theme-fab', 'aria-expanded': 'false', 'aria-controls': 'theme-panel', 'aria-label': 'Site colors', title: 'Site colors' });
     var icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     icon.setAttribute('width', '20'); icon.setAttribute('height', '20'); icon.setAttribute('viewBox', '0 0 24 24'); icon.setAttribute('fill', 'none'); icon.setAttribute('stroke', 'currentColor');
     icon.setAttribute('stroke-width', '2'); icon.setAttribute('stroke-linecap', 'round'); icon.setAttribute('stroke-linejoin', 'round'); icon.setAttribute('aria-hidden', 'true'); icon.innerHTML = svg; // fixed markup, no user data
     fab.appendChild(icon);
-    fab.addEventListener('click', function () {
-      panel.hidden = !panel.hidden; fab.setAttribute('aria-expanded', String(!panel.hidden));
-      if (!panel.hidden) { status.textContent = 'Loading…'; load(); }
-    });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { panel.hidden = true; fab.setAttribute('aria-expanded', 'false'); fab.focus(); } });
+    fab.addEventListener('click', function () { setOpen(panel.hidden); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { setOpen(false); fab.focus(); } });
     document.body.appendChild(panel); document.body.appendChild(fab);
-    ITEMS.forEach(showRow);
+    refresh();
   }
   function load() {
     call('/api/theme', 'GET').then(function (d) {
-      saved = {}; Object.keys(d.theme || {}).forEach(function (k) { var v = normalize(d.theme[k]); if (v) saved[k] = v; });
-      ITEMS.forEach(showRow); status.textContent = '';
+      var wasDirty = dirty().length > 0, saved = d.theme || {};
+      ITEMS.forEach(function (it) { var v = normalize(saved[it.key]); committed[it.key] = v || it.def; if (!wasDirty) working[it.key] = committed[it.key]; });
+      var s = document.getElementById('theme-css'); if (s) s.parentNode.removeChild(s); // from now on the colors are applied from here
+      live = true; paintAll(); refresh();
+      status.textContent = dirty().length ? 'Unsaved changes. Press Save to keep them for all staff.' : '';
     }).catch(function (e) { status.textContent = 'Colors cannot be saved yet. ' + e.message; });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
