@@ -34,6 +34,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 APP_HTML = (HERE / 'static' / 'app.html').read_text(encoding='utf-8')
 ALUMNI_HTML = (HERE / 'static' / 'alumni.html').read_text(encoding='utf-8')
+SHARED_CSS = (HERE / 'static' / 'shared.css').read_text(encoding='utf-8')
+SHARED_JS = (HERE / 'static' / 'shared.js').read_text(encoding='utf-8')
 
 def _setting(name):
     """Read a setting and tidy it. Spaces, line breaks and quote marks pasted by accident are removed,
@@ -136,7 +138,7 @@ def rpc(name, params):
     except urllib.error.HTTPError as e:
         print('Supabase error', e.code, name, e.read()[:300].decode('utf-8', 'replace'), file=sys.stderr)
         hint = {401: ' - the key was refused, check SUPABASE_SERVICE_KEY', 403: ' - the key was refused, check SUPABASE_SERVICE_KEY',
-                404: ' - the search function was not found, check SUPABASE_URL, and that the .sql files (speaker search, alumni_directory, alumni_notes) were run'}.get(e.code, '')
+                404: ' - the search function was not found, check SUPABASE_URL, and that the .sql files (speaker search, alumni_directory, alumni_notes, site_theme) were run'}.get(e.code, '')
         raise ApiError(502, 'The database returned error %d%s' % (e.code, hint)) from None
     except OSError as e:  # network problems: wrong address, no connection, certificate trouble
         print('Could not reach Supabase for', name, '-', type(e).__name__, getattr(e, 'reason', ''), file=sys.stderr)
@@ -207,6 +209,54 @@ def delete_note(body):
         raise ApiError(400, 'Unknown note')
     rpc('delete_note', {'p_id': nid})
     return {'ok': True}
+
+
+# ---- site colors (one set, shared by all staff) ----
+THEME_KEYS = ('accent', 'link', 'lime', 'coral', 'sky', 'banner')
+THEME_VARS = {'accent': '--accent', 'link': '--link', 'lime': '--lime', 'coral': '--coral', 'sky': '--sky', 'banner': '--hero-bg'}
+HEX_RE = re.compile(r'^#[0-9a-f]{6}$')
+_theme_cache = {'at': 0, 'data': None}
+
+
+def get_theme(fresh=False):
+    if fresh or _theme_cache['data'] is None or time.time() - _theme_cache['at'] > 60:
+        theme = {}
+        for row in rpc('get_theme', {}) or []:
+            key, value = str(row.get('key')), str(row.get('value') or '').lower()
+            if key in THEME_KEYS and HEX_RE.match(value):
+                theme[key] = value
+        _theme_cache['data'], _theme_cache['at'] = theme, time.time()
+    return _theme_cache['data']
+
+
+def set_theme(body):
+    key, value = body.get('key'), str(body.get('value') or '').strip().lower()
+    if key not in THEME_KEYS or not HEX_RE.match(value):
+        raise ApiError(400, 'Use a six-digit hex code like #A7D3F0')
+    rpc('set_theme', {'p_key': key, 'p_value': value})
+    get_theme(fresh=True)
+    return {'ok': True}
+
+
+def reset_theme(body):
+    key = body.get('key')
+    if key is not None and key not in THEME_KEYS:
+        raise ApiError(400, 'Unknown color')
+    rpc('reset_theme', {'p_key': key})
+    get_theme(fresh=True)
+    return {'ok': True}
+
+
+def theme_css():
+    # Saved colors are placed in the page before it is drawn, so nobody sees the default colors flash first.
+    # Only validated hex codes reach this point. If the database is not ready, the site simply uses its default colors.
+    try:
+        theme = get_theme()
+    except Exception:
+        return ''
+    if not theme:
+        return ''
+    return ':root:root:root{' + ';'.join('%s:%s' % (THEME_VARS[k], v) for k, v in theme.items()) + '}'
 
 
 _alumni_cache = {'at': 0, 'rows': None}
@@ -375,6 +425,9 @@ class Handler(BaseHTTPRequestHandler):
     def html(self, status, template, **swaps):
         nonce = secrets.token_urlsafe(16)
         page = template
+        if '<!--SHARED_CSS-->' in page:
+            page = page.replace('<!--SHARED_CSS-->', '<style nonce="__NONCE__">\n' + SHARED_CSS + '\n' + theme_css() + '\n</style>')
+            page = page.replace('<!--SHARED_JS-->', '<script nonce="__NONCE__">\n' + SHARED_JS + '\n</script>')
         for k, v in swaps.items():
             page = page.replace(k, v)
         self.send(status, page.replace('__NONCE__', nonce), 'text/html; charset=utf-8', nonce=nonce)
@@ -402,6 +455,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.api(lambda: {'options': filter_options()})
         if path == '/api/notes':
             return self.api(list_notes)
+        if path == '/api/theme':
+            return self.api(lambda: {'theme': get_theme(fresh=True)})
         if path == '/api/alumni':
             return self.api(lambda: {'alumni': alumni_directory()})
         if path == '/alumni':
@@ -422,7 +477,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/logout':
                 self.read_body()
                 return self.json(200, {'ok': True}, [self.cookie_header('', 0)])
-            if path in ('/api/search', '/api/notes', '/api/notes/delete'):
+            if path in ('/api/search', '/api/notes', '/api/notes/delete', '/api/theme', '/api/theme/reset'):
                 if (self.headers.get('Content-Type') or '').split(';')[0].strip() != 'application/json':
                     raise ApiError(415, 'Send JSON')
                 raw = self.read_body()
@@ -432,7 +487,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise ApiError(400, 'Could not read that request') from None
                 if not isinstance(body, dict):
                     raise ApiError(400, 'Could not read that request')
-                handler = {'/api/search': run_search, '/api/notes': add_note, '/api/notes/delete': delete_note}[path]
+                handler = {'/api/search': run_search, '/api/notes': add_note, '/api/notes/delete': delete_note,
+                           '/api/theme': set_theme, '/api/theme/reset': reset_theme}[path]
                 return self.api(lambda: handler(body))
             self.send(404, 'Not found', 'text/plain')
         except ApiError as e:
