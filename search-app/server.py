@@ -212,8 +212,8 @@ def delete_note(body):
 
 
 # ---- site colors (one set, shared by all staff) ----
-THEME_KEYS = ('accent', 'link', 'lime', 'coral', 'sky', 'banner')
-THEME_VARS = {'accent': '--accent', 'link': '--link', 'lime': '--lime', 'coral': '--coral', 'sky': '--sky', 'banner': '--hero-bg'}
+THEME_KEYS = ('accent', 'lime', 'coral', 'sky', 'link', 'background', 'banner')
+THEME_VARS = {'accent': '--accent', 'lime': '--lime', 'coral': '--coral', 'sky': '--sky', 'link': '--link', 'background': '--bg', 'banner': '--hero-bg'}
 HEX_RE = re.compile(r'^#[0-9a-f]{6}$')
 _theme_cache = {'at': 0, 'data': None}
 
@@ -426,7 +426,9 @@ class Handler(BaseHTTPRequestHandler):
         nonce = secrets.token_urlsafe(16)
         page = template
         if '<!--SHARED_CSS-->' in page:
-            page = page.replace('<!--SHARED_CSS-->', '<style nonce="__NONCE__">\n' + SHARED_CSS + '\n' + theme_css() + '\n</style>')
+            saved_colors = theme_css()
+            page = page.replace('<!--SHARED_CSS-->', '<style nonce="__NONCE__">\n' + SHARED_CSS + '\n</style>'
+                                + ('\n<style nonce="__NONCE__" id="theme-css">\n' + saved_colors + '\n</style>' if saved_colors else ''))
             page = page.replace('<!--SHARED_JS-->', '<script nonce="__NONCE__">\n' + SHARED_JS + '\n</script>')
         for k, v in swaps.items():
             page = page.replace(k, v)
