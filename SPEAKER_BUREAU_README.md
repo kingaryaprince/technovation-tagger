@@ -61,9 +61,9 @@ Filters come from the tags the tagger saved in the database (22 categories, grou
 | `static/app.html` | The Speaker Bureau page |
 | `static/alumni.html` | The All Alumni page |
 | `static/shared.js`, `static/shared.css` | Pieces both pages use: searchable dropdown, profile pop-up, notes, site colors |
-| `016_alumni_directory.sql` | Creates the function behind All Alumni |
-| `017_alumni_notes.sql` | Creates the notes table and functions |
-| `019_site_theme.sql` | Found in `sq folder`, creates the site colors table and functions |
+| `019_alumni_directory.sql` | Creates the function behind All Alumni |
+| `016_alumni_notes.sql` | Creates the notes table and functions |
+| `018_site_theme.sql` | Found in `sq folder`, creates the site colors table and functions |
 | `requirements.txt` | Empty on purpose: no extra packages are needed |
 
 The speaker search itself needs `005_speaker_search.sql`, which was already run before the files above.
@@ -71,9 +71,9 @@ The speaker search itself needs `005_speaker_search.sql`, which was already run 
 ## Database setup (Supabase)
 Run each file **once**, in Supabase under SQL Editor > New query > paste > Run. All of them are safe to run again.
 1. `005_speaker_search.sql` (speaker search and filter options)
-2. `016__alumni_directory.sql` (All Alumni)
-3. `017_alumni_notes.sql` (staff notes)
-4. `019_site_theme.sql` (site colors)
+2. `019__alumni_directory.sql` (All Alumni)
+3. `016_alumni_notes.sql` (staff notes)
+4. `018_site_theme.sql` (site colors)
 
 If a feature says it cannot load, the matching file has probably not been run yet.
 
