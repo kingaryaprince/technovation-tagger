@@ -1,19 +1,19 @@
-# Speaker Bureau: how it works
+# Speaker Bureau: How It Works
 
-The Speaker Bureau is the staff-only website for the Technovation Alumni Hub. Staff sign in with one shared password, then find alumni who are willing to speak at an event, compare them, and copy their emails. A second tab, **All Alumni**, lists everyone who filled in the intake form.
+The **Speaker Bureau** is the staff-only website for the Technovation Alumni Hub. Staff sign in with one shared password, then find alumni who are willing to speak at an event, compare them, and copy their emails. A second tab, **All Alumni**, lists everyone who filled in the intake form.
 
-The code lives in the `search-app/` folder of this repository. This file explains what the site does and how to look after it. For the first-time setup on Render, see `README.md` in the same folder.
+The website's code lives in the `search-app/` folder of this repository. This file explains what the site does and how to look after it. For the first-time setup on Render, see `TOTAL_README.md` in the same folder.
 
 ## What staff can do
 
 ### Speaker Bureau tab
-1. **Choose filters in the Filters bar.** Each filter is a searchable dropdown: click it, type a few letters, and click or press Enter to pick. Pick as many as you like. Chosen items appear under the dropdown and in the "Applied" row above the results, and each can be removed with its ×. **Location and travel** sits at the far left of the bar.
+1. **Choose filters with the Search or Filters bar.** Each filter is a searchable dropdown: click it, type a few letters, and click or press Enter to pick. Pick as many as you like. Chosen items appear under the dropdown and in the "Applied" row above the results, and each can be removed with its ×. Location and travel sits at the far left of the bar.
 2. **Optional: narrow by keyword.** The search bar in the dark banner matches names, roles, places and bios. If you type the name of a tag, it offers to add it as a filter.
 3. **Compare, shortlist, copy emails.** *Compare* puts two speakers side by side. *Add to shortlist* collects people, and *Copy all emails* copies them. The shortlist is shared between the two tabs and lasts until the browser tab is closed.
 4. **View profile** opens the full profile in a pop-up on every screen. Close it with Close, the Esc key, or by clicking outside it.
 
 ### All Alumni tab
-Everyone, whether or not they are willing to speak. Search by keyword, and filter by Location, Speaker status, Topics, Career level, Skills, Languages, Audience and Speaking experience. Inside one dropdown a person needs *any* of the chosen items. Across different filters a person needs *all* of them. Keywords and filters work together.
+All alumni who have completed the intake, whether or not they are willing to speak. Search by keyword, and filter by Location, Speaker status, Topics, Career level, Skills, Languages, Audience and Speaking experience. Inside one dropdown a person needs *any* of the chosen items. Across different filters a person needs *all* of them. Keywords and filters work together.
 
 ### Staff notes
 Every profile has a collapsible **Notes** section. Notes are shared by all staff, saved in the database, shown newest first, and stamped with the author's name, a coloured initials badge and the month and year. Names come from a dropdown (the `STAFF_NAMES` setting plus anyone who has already written a note), or someone can choose "Someone else" and type a name, which then appears in the dropdown for everyone. Names are not verified, so this is for coordination, not security.
@@ -27,7 +27,7 @@ The round palette button in the bottom-left corner opens **Site colors**. It lis
 - A warning appears when text on a color would be hard to read.
 - If the colors cannot be saved, run `site_theme.sql` (see below). It also needs to be run again whenever this README says a new color was added.
 
-| Setting | Default | Used for |
+| Setting | Default (Current) | Used for |
 | --- | --- | --- |
 | Buttons and Selected Items | #6F52C8 | Buttons, chosen filters, applied pills |
 | Filter Titles and Matches | #D9E583 (Technovation Lime) | Filter titles, matched tags, step numbers |
@@ -61,9 +61,9 @@ Filters come from the tags the tagger saved in the database (22 categories, grou
 | `static/app.html` | The Speaker Bureau page |
 | `static/alumni.html` | The All Alumni page |
 | `static/shared.js`, `static/shared.css` | Pieces both pages use: searchable dropdown, profile pop-up, notes, site colors |
-| `alumni_directory.sql` | Creates the function behind All Alumni |
-| `alumni_notes.sql` | Creates the notes table and functions |
-| `site_theme.sql` | Creates the site colors table and functions |
+| `016_alumni_directory.sql` | Creates the function behind All Alumni |
+| `017_alumni_notes.sql` | Creates the notes table and functions |
+| `019_site_theme.sql` | Found in `sq folder`, creates the site colors table and functions |
 | `requirements.txt` | Empty on purpose: no extra packages are needed |
 
 The speaker search itself needs `005_speaker_search.sql`, which was already run before the files above.
@@ -71,9 +71,9 @@ The speaker search itself needs `005_speaker_search.sql`, which was already run 
 ## Database setup (Supabase)
 Run each file **once**, in Supabase under SQL Editor > New query > paste > Run. All of them are safe to run again.
 1. `005_speaker_search.sql` (speaker search and filter options)
-2. `alumni_directory.sql` (All Alumni)
-3. `alumni_notes.sql` (staff notes)
-4. `site_theme.sql` (site colors)
+2. `016__alumni_directory.sql` (All Alumni)
+3. `017_alumni_notes.sql` (staff notes)
+4. `019_site_theme.sql` (site colors)
 
 If a feature says it cannot load, the matching file has probably not been run yet.
 
