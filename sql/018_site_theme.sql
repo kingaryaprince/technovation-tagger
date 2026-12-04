@@ -1,13 +1,19 @@
 -- Saves the site colors once for all staff. Safe to re-run. It creates one small table (site_theme)
--- and three functions. It does not change any alumni data.
+-- and three functions. It does not change any alumni data. If you ran an earlier version, run this one too:
+-- it adds the new Background color.
 -- Run it once in Supabase: SQL Editor > New query > paste this > Run.
 begin;
 
 create table if not exists public.site_theme (
-  key        text primary key check (key in ('accent', 'link', 'lime', 'coral', 'sky', 'banner')),
+  key        text primary key,
   value      text not null check (value ~ '^#[0-9a-f]{6}$'),
   updated_at timestamptz not null default now()
 );
+
+-- The list of colors that can be saved. Re-running this file updates the list (it now includes 'background').
+alter table public.site_theme drop constraint if exists site_theme_key_check;
+alter table public.site_theme add constraint site_theme_key_check
+  check (key in ('accent', 'lime', 'coral', 'sky', 'link', 'background', 'banner'));
 
 -- Locked down: only the server (the service_role key) can touch it.
 alter table public.site_theme enable row level security;
