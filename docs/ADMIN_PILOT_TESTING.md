@@ -19,7 +19,7 @@ Once you're done, please fill out the feedback form: **[Speaker Bureau pilot fee
 
 ---
 
-## Option A: Use the website (recommended)
+## Use the website
 
 You only need a web browser.
 
