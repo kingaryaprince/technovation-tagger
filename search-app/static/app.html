@@ -102,7 +102,7 @@ main { max-width: 1392px; margin: 0 auto; display: flex; flex-direction: column;
 .fbar { background: var(--surface); border: 1px solid var(--line); border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 20px; margin-bottom: 24px; }
 .fbar-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .fbar-head h2 { font-size: 30px; }
-.fgrid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+.fgrid { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 24px; align-items: start; }
 #filter-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 20px; align-content: start; min-width: 0; }
 #filter-groups .group { min-width: 0; align-self: start; }
 @media (max-width: 1000px) { .fgrid { grid-template-columns: minmax(0, 1fr); } }
@@ -275,7 +275,6 @@ table.cmp tr.diff td { background: transparent; }
     <section class="fbar start" id="filters" aria-label="Filters">
       <div class="fbar-head"><h2 class="display">Filters</h2><button type="button" class="link-btn" id="clear-all">Clear all</button></div>
       <div class="fgrid">
-        <div id="filter-groups"></div>
         <section class="group loc">
           <h3 class="flt-title">Location and travel</h3>
           <label class="sr" for="place">Event location</label>
@@ -288,6 +287,7 @@ table.cmp tr.diff td { background: transparent; }
           </div>
           <p class="help" id="loc-help">Enter an event location to rank people by distance. Living within the radius counts as one extra match. Turn virtual speakers off to list only people inside it. Strict match lists only people who match every filter.</p>
         </section>
+        <div id="filter-groups"></div>
       </div>
     </section>
   </div>
