@@ -260,6 +260,13 @@ Two tools fill the Supabase `opportunities` table with internships and keep it c
   another list's site.
 - `opportunities` tags opportunities whose `tags` are still empty, using Claude.
 
+### Add an opportunity by hand
+
+Admins add a single opportunity (one that no importer collects) with the
+[Add an opportunity form](https://forms.gle/8iQfgYHknxhFR9fC7). Each response is saved to the
+`opportunities` table with `source` = `google_form` and empty tags, so the tagger picks it up
+like any imported row.
+
 ### One-time setup
 
 1. Put the keys in `.env.local` in this folder (Git ignores it), one `NAME=value` per line:
